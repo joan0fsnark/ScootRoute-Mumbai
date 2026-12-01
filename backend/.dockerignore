@@ -3,5 +3,6 @@
 !package.json
 !package-lock.json
 !tsconfig.json
+!start-combined.sh
 !src/
 !src/**

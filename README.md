@@ -39,3 +39,17 @@ docker compose -f backend/compose.oracle.yml up -d --build
 ```
 
 Caddy serves HTTPS and forwards API requests to Express. Valhalla uses persistent storage and communicates with Express over the Compose network. Verify `/health` and a real route over HTTPS before setting the app's API origin for a tester build.
+
+### Build the combined beta image
+
+The `koyeb` Docker target runs Express and Valhalla in one container. Pass the absolute path to an existing Valhalla data directory as a BuildKit context. The build copies the prebuilt tile archive, the elevation data, and the databases needed for routing.
+
+```bash
+docker build --platform linux/amd64 --target koyeb \
+  --build-context "valhalla_data=$VALHALLA_DATA_DIR" \
+  -t scootroute-koyeb:local backend
+docker run --rm --memory 512000000 --memory-swap 512000000 --cpus 0.1 \
+  -p 127.0.0.1:3001:3000 scootroute-koyeb:local
+```
+
+Configure the hosting service to forward HTTP to port 3000 and check `/health`. The API starts listening once Valhalla is ready. Valhalla listens inside the container on loopback.
