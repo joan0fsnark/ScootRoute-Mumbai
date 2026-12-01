@@ -1,3 +1,5 @@
+name: scootroute-backend
+
 services:
   valhalla:
     image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
@@ -12,4 +14,4 @@ services:
       - build_time_zones=True
       - serve_tiles=True
     volumes:
-      - ./custom_files:/custom_files
+      - ${VALHALLA_DATA_DIR:-./custom_files}:/custom_files

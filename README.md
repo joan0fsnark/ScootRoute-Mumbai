@@ -1,51 +1,41 @@
-# Welcome to your Expo app 👋
+# ScootRoute
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+ScootRoute is an Expo app for planning scooter trips. The Express API asks Valhalla for routes, maneuvers, and elevation data.
 
-## Get started
+## Repository layout
 
-1. Install dependencies
+- `app/`, `components/`, and `services/` contain the mobile app. Run Expo and mobile dependency commands from the repository root.
+- `backend/` contains the routing API, the local Valhalla setup, and the Docker Compose configuration for HTTPS deployment.
 
-   ```bash
-   npm install
-   ```
+Each project has its own package manifest and lockfile so it can build independently.
 
-2. Start the app
+## Run locally
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Start Valhalla and the API from the repository root:
 
 ```bash
-npm run reset-project
+docker compose -f backend/docker-compose.yml up -d
+npm --prefix backend ci
+npm --prefix backend run dev
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+On first startup, Valhalla builds its Northern California routing data. If you already have a Valhalla data directory, set `VALHALLA_DATA_DIR` to its absolute path before starting Compose to reuse it.
 
-## Learn more
+In a separate terminal, start the app:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm ci
+npm start
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+The app defaults to the local API on a simulator or emulator. For a physical phone, start Expo with `EXPO_PUBLIC_ROUTING_API_ORIGIN` set to the Mac's LAN address and port 3000, or use the deployed HTTPS API origin.
 
-## Join the community
+## Deploy the backend
 
-Join our community of developers creating universal apps.
+On the deployment host, point the API hostname at the host and allow inbound HTTP and HTTPS. From the repository root, set `SCOOTROUTE_HOST` to that hostname and run:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-# ScootRoute
+```bash
+docker compose -f backend/compose.oracle.yml up -d --build
+```
+
+Caddy serves HTTPS and forwards API requests to Express. Valhalla uses persistent storage and communicates with Express over the Compose network. Verify `/health` and a real route over HTTPS before setting the app's API origin for a tester build.
