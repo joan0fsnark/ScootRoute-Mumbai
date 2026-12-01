@@ -1,0 +1,9 @@
+{$SCOOTROUTE_HOST} {
+	@api path /health /api/routes/calculate
+	handle @api {
+		reverse_proxy api:3000
+	}
+	handle {
+		respond 404
+	}
+}

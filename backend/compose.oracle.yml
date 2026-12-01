@@ -1,0 +1,42 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SCOOTROUTE_HOST: ${SCOOTROUTE_HOST:?Set SCOOTROUTE_HOST to the API hostname}
+    ports:
+      - "${SCOOTROUTE_HTTP_BIND:-80}:80"
+      - "${SCOOTROUTE_HTTPS_BIND:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  api:
+    build: .
+    image: scootroute-api:beta
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      VALHALLA_URL: http://valhalla:8002
+    depends_on:
+      - valhalla
+
+  valhalla:
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla@sha256:060da5b92e6024a67f65135c236d918b021d63e73d1808a0d55b7e7cbd17240c
+    restart: unless-stopped
+    environment:
+      tile_urls: https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf
+      build_elevation: "True"
+      build_admins: "True"
+      build_time_zones: "True"
+      serve_tiles: "True"
+    volumes:
+      - valhalla_data:/custom_files
+
+volumes:
+  caddy_data:
+  caddy_config:
+  valhalla_data:
