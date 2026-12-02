@@ -2,6 +2,7 @@ import ScooterMap from '@/components/ScooterMap';
 import { ElevationChart } from '@/components/ElevationChart';
 import { ManeuverCard } from '@/components/ManeuverCard';
 import { NavigationVoice } from '@/components/NavigationVoice';
+import { placeSearch, type PlaceSuggestion } from '@/services/place-search';
 import { fetchScooterRoute, LatLng, RouteResult } from '@/services/routing';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Location from 'expo-location';
@@ -36,6 +37,9 @@ export default function HomeScreen() {
   const [searchError, setSearchError] = useState<{ field: AddressField; message: string } | null>(null);
   const [searching, setSearching] = useState<AddressField | null>(null);
   const searchRequest = useRef(0);
+  const [activeField, setActiveField] = useState<AddressField | null>(null);
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const suggestionQuery = activeField === 'start' ? startAddress.trim() : address.trim();
 
   const [maxSpeedMph, setMaxSpeedMph] = useState<number>(30);
   const [avoidHills, setAvoidHills] = useState<boolean>(true);
@@ -45,7 +49,10 @@ export default function HomeScreen() {
     locationPending.current = true;
     setLocating(true);
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
+      let permission = await Location.getForegroundPermissionsAsync();
+      if ((interactive || Platform.OS !== 'ios') && !permission.granted && permission.canAskAgain) {
+        permission = await Location.requestForegroundPermissionsAsync();
+      }
       if (!permission.granted) {
         setCurrentLocation(null);
         if (interactive) {
@@ -62,12 +69,18 @@ export default function HomeScreen() {
         }
         return null;
       }
-      const { coords } = await Location.getCurrentPositionAsync({});
+      if (!(await Location.hasServicesEnabledAsync())) {
+        setCurrentLocation(null);
+        if (interactive) Alert.alert('Location Services are off', 'Turn on Location Services in Settings or enter a starting address.');
+        return null;
+      }
+      const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const point = { latitude: coords.latitude, longitude: coords.longitude };
       setCurrentLocation(point);
       setRecenterTarget(point);
       return point;
     } catch {
+      setCurrentLocation(null);
       if (interactive) Alert.alert('Location unavailable', 'Try again or enter a starting address.');
       return null;
     } finally {
@@ -77,6 +90,27 @@ export default function HomeScreen() {
   }, []);
 
   useEffect(() => { void locate(false); }, [locate]);
+
+  const searchCenter = currentLocation ?? DEFAULT_MAP_CENTER;
+  useEffect(() => {
+    const search = placeSearch;
+    if (!search || !activeField || suggestionQuery.length < 3) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void search.suggest(suggestionQuery, searchCenter.latitude, searchCenter.longitude)
+        .then((matches) => { if (active) setSuggestions(matches); })
+        .catch(() => { if (active) setSuggestions([]); });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [activeField, searchCenter, suggestionQuery]);
+
+  const closeSuggestions = () => {
+    setActiveField(null);
+    setSuggestions([]);
+  };
 
   const origin = customStart ?? currentLocation;
   const busy = loading || searching !== null;
@@ -93,45 +127,76 @@ export default function HomeScreen() {
   const handleMapPress = (coordinate: LatLng) => {
     if (busy) return;
     Keyboard.dismiss();
+    closeSuggestions();
     setAddress('');
     setSearchError(null);
     selectDestination(coordinate, '');
   };
 
-  const handleAddressSearch = async (field: AddressField) => {
-    const query = (field === 'start' ? startAddress : address).trim();
-    if (!query || busy) return;
+  const handleAddressSearch = async (field: AddressField, suggestion?: PlaceSuggestion, contactAddress?: string) => {
+    const query = contactAddress ?? (field === 'start' ? startAddress : address).trim();
+    if ((!query && !suggestion) || busy) return;
+    const label = suggestion ? [suggestion.title, suggestion.subtitle].filter(Boolean).join(', ') : query;
+    closeSuggestions();
+    if (contactAddress || suggestion) {
+      if (field === 'start') setStartAddress(label);
+      else setAddress(label);
+    }
 
     const request = ++searchRequest.current;
     setSearchError(null);
     setSearching(field);
     Keyboard.dismiss();
     try {
-      const [match] = await Location.geocodeAsync(query);
+      const match = suggestion && placeSearch
+        ? await placeSearch.resolve(suggestion.id)
+        : (await Location.geocodeAsync(query))[0];
       if (request !== searchRequest.current) return;
       if (match) {
         const point = { latitude: match.latitude, longitude: match.longitude };
         if (field === 'start') {
           setCustomStart(point);
-          setSelectedStartAddress(query);
+          setSelectedStartAddress(label);
           setRoute(null);
           setCurrentStep(0);
         } else {
-          selectDestination(point, query);
+          selectDestination(point, label);
         }
       } else {
         setSearchError({ field, message: 'Address not found. Try adding a city or ZIP code.' });
       }
     } catch {
       if (request === searchRequest.current) {
-        setSearchError({ field, message: 'Address search is unavailable. Check location access and try again.' });
+        setSearchError({
+          field,
+          message: Platform.OS === 'android'
+            ? 'Address search is unavailable. Check location access and try again.'
+            : 'Address search is unavailable. Try again.',
+        });
       }
     } finally {
       if (request === searchRequest.current) setSearching(null);
     }
   };
 
+  const pickContactAddress = async (field: AddressField) => {
+    Keyboard.dismiss();
+    closeSuggestions();
+    const request = ++searchRequest.current;
+    try {
+      const contactAddress = await placeSearch?.pickContactAddress();
+      if (contactAddress && request === searchRequest.current) {
+        await handleAddressSearch(field, undefined, contactAddress);
+      }
+    } catch {
+      if (request === searchRequest.current) {
+        setSearchError({ field, message: 'Contacts could not be opened.' });
+      }
+    }
+  };
+
   const dismissPanel = (next: PanelState) => {
+    closeSuggestions();
     Keyboard.dismiss();
     searchRequest.current += 1;
     setSearching(null);
@@ -157,9 +222,10 @@ export default function HomeScreen() {
     }
   };
 
-  const useCurrentStart = () => {
+  const useCurrentStart = async () => {
     Keyboard.dismiss();
-    void locate(true);
+    closeSuggestions();
+    if (!(await locate(true))) return;
     setCustomStart(null);
     setStartAddress('');
     setSelectedStartAddress('');
@@ -251,11 +317,9 @@ export default function HomeScreen() {
                 <>
                   <View style={styles.addressHeading}>
                     <Text style={styles.fieldLabel}>Start</Text>
-                    {(!!customStart || !!startAddress || !currentLocation) && (
-                      <Pressable accessibilityRole="button" disabled={locating || busy} onPress={useCurrentStart}>
-                        <Text style={styles.actionText}>Use current location</Text>
-                      </Pressable>
-                    )}
+                    <Pressable accessibilityRole="button" disabled={locating || busy} onPress={useCurrentStart}>
+                      <Text style={styles.actionText}>{locating ? 'Finding location…' : 'Use current location'}</Text>
+                    </Pressable>
                   </View>
                   {(['start', 'destination'] as const).map((field) => {
                     const isStart = field === 'start';
@@ -267,6 +331,14 @@ export default function HomeScreen() {
                         <View style={styles.addressRow}>
                           <TextInput
                             accessibilityLabel={isStart ? 'Starting address' : 'Destination address'}
+                            textContentType={Platform.OS === 'ios' ? 'none' : undefined}
+                            autoComplete={Platform.OS === 'android' ? 'off' : undefined}
+                            contextMenuHidden={Platform.OS === 'ios'}
+                            onFocus={() => {
+                              setSuggestions([]);
+                              setActiveField(field);
+                            }}
+                            onBlur={() => setActiveField((active) => active === field ? null : active)}
                             placeholder={isStart && currentLocation ? 'Current location' : 'Street address, city or ZIP'}
                             placeholderTextColor="#666"
                             style={styles.addressInput}
@@ -276,6 +348,8 @@ export default function HomeScreen() {
                               if (isStart) setStartAddress(draft);
                               else setAddress(draft);
                               setSearchError(null);
+                              setSuggestions([]);
+                              setActiveField(field);
                             }}
                             returnKeyType="search"
                             onSubmitEditing={() => handleAddressSearch(field)}
@@ -289,7 +363,29 @@ export default function HomeScreen() {
                           >
                             {searching === field ? <ActivityIndicator color="#fff" /> : <Text style={styles.searchText}>Find</Text>}
                           </Pressable>
+                          {placeSearch && (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={isStart ? 'Choose starting address from contacts' : 'Choose destination address from contacts'}
+                              disabled={busy}
+                              onPress={() => void pickContactAddress(field)}
+                              style={styles.contactButton}
+                            >
+                              <Ionicons name="person-circle-outline" size={24} color="#005FCC" />
+                            </Pressable>
+                          )}
                         </View>
+                        {activeField === field && suggestions.map((suggestion) => (
+                          <Pressable
+                            key={suggestion.id}
+                            accessibilityRole="button"
+                            onPress={() => void handleAddressSearch(field, suggestion)}
+                            style={styles.suggestion}
+                          >
+                            <Text style={styles.suggestionTitle}>{suggestion.title}</Text>
+                            {!!suggestion.subtitle && <Text style={styles.suggestionSubtitle}>{suggestion.subtitle}</Text>}
+                          </Pressable>
+                        ))}
                         {searchError?.field === field && (
                           <Text accessibilityRole="alert" style={styles.searchError}>{searchError.message}</Text>
                         )}
@@ -443,6 +539,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#007AFF',
     borderRadius: 8,
   },
+  contactButton: { minWidth: 40, alignItems: 'center', justifyContent: 'center' },
+  suggestion: { paddingVertical: 8, paddingHorizontal: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#CCC' },
+  suggestionTitle: { color: '#222', fontWeight: '600' },
+  suggestionSubtitle: { color: '#555', fontSize: 12 },
   searchText: { color: '#fff', fontWeight: '600' },
   searchError: { color: '#A32424', marginBottom: 8 },
   selectedAddress: { color: '#333', marginBottom: 8 },
