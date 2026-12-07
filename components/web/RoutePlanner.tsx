@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { fetchScooterRoute } from '@/services/routing';
-import type { LatLng, RouteResult } from '@/services/routing';
+import { fetchScooterRoute, searchAddresses } from '@/services/routing';
+import type { AddressMatch, LatLng, RouteResult } from '@/services/routing';
 
 import { demoCity, isMumbai, places, sample } from './demo';
 import RideMap from './RideMap';
@@ -13,15 +13,20 @@ const options = ['20', '25', '30', '35', '40', '45', '50'];
 const distanceFactor = isMumbai ? 1.609344 : 1;
 const distanceUnit = isMumbai ? 'km' : 'mi';
 const speedUnit = isMumbai ? 'km/h' : 'mph';
+const searchCountry = isMumbai ? 'IN' : 'US';
 const elevationFactor = isMumbai ? 1 : 1 / 0.3048;
 const elevationUnit = isMumbai ? 'm' : 'ft';
 const displaySpeed = (speed: string) => String(Math.round(Number(speed) * distanceFactor));
 const endpoints = ['Start', 'Destination'] as const;
 type Endpoint = typeof endpoints[number];
+type Endpoints<T> = Record<Endpoint, T>;
 
 export default function RoutePlanner() {
   const [start, setStart] = useState(places[0].name);
   const [end, setEnd] = useState(places[1].name);
+  const [selected, setSelected] = useState<Partial<Endpoints<AddressMatch>>>({});
+  const [matches, setMatches] = useState<Partial<Endpoints<AddressMatch[]>>>({});
+  const [editing, setEditing] = useState<Endpoint | null>(null);
   const [speed, setSpeed] = useState('30');
   const [hills, setHills] = useState(true);
   const [highways, setHighways] = useState(true);
@@ -34,8 +39,31 @@ export default function RoutePlanner() {
   const [details, setDetails] = useState<'elevation' | 'directions'>('elevation');
   const request = useRef(0);
   const locationRequest = useRef(0);
-  const origin = useMemo(() => parsePoint(start, places), [start]);
-  const destination = useMemo(() => parsePoint(end, places), [end]);
+  const parsedStart = useMemo(() => parsePoint(start, places), [start]);
+  const parsedEnd = useMemo(() => parsePoint(end, places), [end]);
+  const origin = selected.Start ?? parsedStart;
+  const destination = selected.Destination ?? parsedEnd;
+  const searchText = editing === 'Start' && !origin ? start.trim()
+    : editing === 'Destination' && !destination ? end.trim() : '';
+
+  useEffect(() => {
+    if (!editing || searchText.length < 3) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const suggestions = await searchAddresses(searchText, searchCountry, controller.signal);
+        if (!controller.signal.aborted) {
+          setMatches(current => ({ ...current, [editing]: suggestions }));
+        }
+      } catch {
+        // The form still lets riders retry the lookup or place a pin.
+      }
+    }, 650);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [editing, searchText]);
 
   function clearRoute() {
     request.current++;
@@ -44,12 +72,15 @@ export default function RoutePlanner() {
     setError('');
   }
 
-  function updateEndpoint(endpoint: Endpoint, value: string) {
+  function updateEndpoint(endpoint: Endpoint, value: string, match?: AddressMatch) {
+    setEditing(null);
     if (endpoint === 'Start') {
       locationRequest.current++;
       setLocating(false);
       setStart(value);
     } else setEnd(value);
+    setSelected(current => ({ ...current, [endpoint]: match }));
+    setMatches(current => ({ ...current, [endpoint]: undefined }));
     clearRoute();
   }
 
@@ -73,27 +104,59 @@ export default function RoutePlanner() {
 
   async function calculate(event: FormEvent) {
     event.preventDefault();
-    if (!origin || !destination) {
-      setError('Choose a suggested place, enter latitude and longitude, or pick both points on the map.');
-      return;
-    }
-    if (origin.latitude === destination.latitude && origin.longitude === destination.longitude) {
-      setError('Choose a different destination.');
+    setEditing(null);
+    if (!start.trim() || !end.trim()) {
+      setError('Enter a start and destination.');
       return;
     }
     clearRoute();
     setPicking(null);
     const id = request.current;
     setBusy(true);
+    let lookingUpAddresses = !origin || !destination;
     try {
-      const next = await fetchScooterRoute(origin, destination, {
+      const [startMatches, endMatches] = await Promise.all([
+        origin ? undefined : searchAddresses(start.trim(), searchCountry),
+        destination ? undefined : searchAddresses(end.trim(), searchCountry),
+      ]);
+      if (request.current !== id) return;
+      setMatches({
+        Start: startMatches && startMatches.length > 1 ? startMatches : undefined,
+        Destination: endMatches && endMatches.length > 1 ? endMatches : undefined,
+      });
+      const from = origin ?? (startMatches?.length === 1 ? startMatches[0] : null);
+      const to = destination ?? (endMatches?.length === 1 ? endMatches[0] : null);
+      if (startMatches?.length === 1) {
+        setStart(startMatches[0].label);
+        setSelected(current => ({ ...current, Start: startMatches[0] }));
+      }
+      if (endMatches?.length === 1) {
+        setEnd(endMatches[0].label);
+        setSelected(current => ({ ...current, Destination: endMatches[0] }));
+      }
+      if (!from || !to) {
+        if (startMatches?.length === 0 || endMatches?.length === 0) {
+          setError('No match for one or both addresses. Try adding a neighbourhood or postcode, or use a map pin.');
+        }
+        return;
+      }
+      if (from.latitude === to.latitude && from.longitude === to.longitude) {
+        setError('Choose a different destination.');
+        return;
+      }
+      lookingUpAddresses = false;
+      const next = await fetchScooterRoute(from, to, {
         maxSpeedMph: Number(speed), avoidHills: hills, avoidHighways: highways,
       });
       if (request.current !== id) return;
       setRoute(next);
       setIsSample(false);
     } catch (error) {
-      if (request.current === id) setError(routingErrorMessage(error, displaySpeed(speed), speedUnit));
+      if (request.current === id) {
+        setError(lookingUpAddresses
+          ? 'Couldn’t look up the addresses. Try again or use a map pin.'
+          : routingErrorMessage(error, displaySpeed(speed), speedUnit));
+      }
     } finally {
       if (request.current === id) setBusy(false);
     }
@@ -124,18 +187,30 @@ export default function RoutePlanner() {
     <div className="sr-workspace">
       <aside className="sr-planner">
         <h1>Plan a ride</h1>
+        {isMumbai && <p className="sr-coverage">Search across India. Live routes are available in the Mumbai area.</p>}
         <form onSubmit={calculate}>
           <datalist id="sr-places">{places.map(place => <option key={place.name} value={place.name} />)}</datalist>
           <div className="sr-endpoints">
-            {endpoints.map((endpoint, index) => <div className="sr-field" key={endpoint}>
-              <span className={`sr-letter sr-letter-${index}`} aria-hidden="true">{index ? 'B' : 'A'}</span>
-              <label>{endpoint}
-                <input list="sr-places" value={index ? end : start} autoComplete="off"
-                  placeholder="Place or lat, lon" onChange={event => updateEndpoint(endpoint, event.target.value)} />
-              </label>
-              <button type="button" aria-pressed={picking === endpoint}
-                aria-label={`Pick ${endpoint.toLowerCase()} on map`}
-                onClick={() => setPicking(current => current === endpoint ? null : endpoint)}>Pin</button>
+            {endpoints.map((endpoint, index) => <div key={endpoint}>
+              <div className="sr-field">
+                <span className={`sr-letter sr-letter-${index}`} aria-hidden="true">{index ? 'B' : 'A'}</span>
+                <label>{endpoint}
+                  <input list="sr-places" value={index ? end : start} autoComplete="off"
+                    dir="auto" maxLength={150} placeholder="Address, place, or coordinates"
+                    onChange={event => {
+                      updateEndpoint(endpoint, event.target.value);
+                      setEditing(endpoint);
+                    }} />
+                </label>
+                <button type="button" aria-pressed={picking === endpoint}
+                  aria-label={`Pick ${endpoint.toLowerCase()} on map`}
+                  onClick={() => setPicking(current => current === endpoint ? null : endpoint)}>Pin</button>
+              </div>
+              {!!matches[endpoint]?.length && <div className="sr-address-matches" role="group" aria-label={`${endpoint} address matches`}>
+                <span>Choose {index ? 'a destination' : 'a start address'}</span>
+                {matches[endpoint]?.map(match => <button type="button" key={`${match.label}:${match.latitude}:${match.longitude}`}
+                  onClick={() => updateEndpoint(endpoint, match.label, match)}>{match.label}</button>)}
+              </div>}
             </div>)}
           </div>
           <div className="sr-endpoint-actions">
@@ -143,8 +218,8 @@ export default function RoutePlanner() {
               {locating ? 'Finding location…' : 'Use my location'}
             </button>
             <button className="sr-locate" type="button" onClick={() => {
-              updateEndpoint('Start', end);
-              updateEndpoint('Destination', start);
+              updateEndpoint('Start', end, selected.Destination);
+              updateEndpoint('Destination', start, selected.Start);
               setPicking(null);
             }}>Swap endpoints</button>
           </div>
@@ -162,7 +237,10 @@ export default function RoutePlanner() {
               <input type="checkbox" checked={highways} onChange={event => { setHighways(event.target.checked); clearRoute(); }} />
             </label>
           </fieldset>
-          <button className="sr-submit" disabled={busy} type="submit">{busy ? 'Calculating…' : 'Find my route'}</button>
+          <button className="sr-submit" disabled={busy} type="submit">{busy
+            ? origin && destination ? 'Calculating…' : 'Finding addresses…'
+            : 'Find my route'}</button>
+          <p className="sr-search-credit">Address search by <a href="https://photon.komoot.io/">Photon</a> and <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
           {error && <p className="sr-error" role="alert">{error}</p>}
         </form>
       </aside>

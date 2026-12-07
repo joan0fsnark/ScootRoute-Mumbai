@@ -16,7 +16,7 @@ if (process.env.EXPO_PUBLIC_ROUTING_API_ORIGIN === 'same-origin') {
   const entry = html.match(/src="(\/_expo\/static\/js\/web\/entry-[^"]+\.js)"/)?.[1];
   assert.ok(entry, 'The planner should load a browser bundle.');
   const bundle = readFileSync(new URL(`../dist${entry}`, import.meta.url), 'utf8');
-  assert.doesNotMatch(bundle, /http:\/\/localhost:3000['"].{0,40}\/api\/routes/,
+  assert.doesNotMatch(bundle, /http:\/\/localhost:3000/,
     'The combined deployment must send route requests to its own origin.');
 }
 console.log('Static export contains the ScootRoute planner, sample, and stylesheet.');

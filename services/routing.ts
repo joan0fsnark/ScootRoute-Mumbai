@@ -6,11 +6,22 @@ import { Platform } from 'react-native';
 const defaultOrigin = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
 const configuredOrigin = process.env.EXPO_PUBLIC_ROUTING_API_ORIGIN;
 const apiOrigin = configuredOrigin === 'same-origin' ? '' : configuredOrigin || defaultOrigin;
-const API_BASE_URL = `${apiOrigin.replace(/\/+$/, '')}/api/routes`;
+const API_BASE_URL = `${apiOrigin.replace(/\/+$/, '')}/api`;
 
 export interface LatLng {
   latitude: number;
   longitude: number;
+}
+
+export interface AddressMatch extends LatLng {
+  label: string;
+}
+
+export async function searchAddresses(query: string, country: 'IN' | 'US', signal?: AbortSignal): Promise<AddressMatch[]> {
+  const { data } = await axios.post<{ matches: AddressMatch[] }>(
+    `${API_BASE_URL}/address-search`, { query, country }, { signal, timeout: 7000 },
+  );
+  return data.matches;
 }
 
 export interface RoutePreferences {
@@ -39,7 +50,7 @@ export async function fetchScooterRoute(
   destination: LatLng,
   prefs: RoutePreferences
 ): Promise<RouteResult> {
-  const response = await axios.post(`${API_BASE_URL}/calculate`, {
+  const response = await axios.post(`${API_BASE_URL}/routes/calculate`, {
     origin: { lat: origin.latitude, lon: origin.longitude },
     destination: { lat: destination.latitude, lon: destination.longitude },
     maxSpeedMph: prefs.maxSpeedMph,
