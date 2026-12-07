@@ -25,7 +25,7 @@ async function check() {
   const homepage = await request('/');
   const html = await homepage.text();
   assert.match(html, /Find my route/, 'The home page should contain the planner.');
-  const mumbai = html.includes('Gateway of India');
+  const mumbai = html.replaceAll('<!-- -->', '').includes('Explore Mumbai example');
   await request('/planner.css');
   const routeResponse = await request('/api/routes/calculate', {
     method: 'POST',

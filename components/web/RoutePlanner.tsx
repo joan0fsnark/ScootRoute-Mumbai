@@ -23,8 +23,8 @@ type Endpoints<T> = Record<Endpoint, T>;
 const addressListId = (endpoint: Endpoint) => `sr-address-options-${endpoint.toLowerCase()}`;
 
 export default function RoutePlanner() {
-  const [start, setStart] = useState(places[0].name);
-  const [end, setEnd] = useState(places[1].name);
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
   const [selected, setSelected] = useState<Partial<Endpoints<AddressMatch>>>({});
   const [matches, setMatches] = useState<Partial<Endpoints<AddressMatch[]>>>({});
   const [editing, setEditing] = useState<Endpoint | null>(null);
@@ -33,8 +33,8 @@ export default function RoutePlanner() {
   const [speed, setSpeed] = useState('30');
   const [hills, setHills] = useState(true);
   const [highways, setHighways] = useState(true);
-  const [route, setRoute] = useState<RouteResult | null>(sample);
-  const [isSample, setIsSample] = useState(true);
+  const [route, setRoute] = useState<RouteResult | null>(null);
+  const [isSample, setIsSample] = useState(false);
   const [fitMap, setFitMap] = useState(true);
   const [busy, setBusy] = useState(false);
   const [locating, setLocating] = useState(false);
