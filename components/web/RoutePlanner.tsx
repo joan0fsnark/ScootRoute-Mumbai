@@ -234,6 +234,7 @@ export default function RoutePlanner() {
           <div className="sr-endpoints">
             {endpoints.map((endpoint, index) => {
               const value = index ? end : start;
+              const inputId = `sr-address-input-${index}`;
               const results = matches[endpoint];
               const expanded = Boolean(results?.length);
               const listId = addressListId(endpoint);
@@ -246,7 +247,7 @@ export default function RoutePlanner() {
                 <div className="sr-field">
                   <span className={`sr-letter sr-letter-${index}`} aria-hidden="true">{index ? 'B' : 'A'}</span>
                   <label>{endpoint}
-                    <input id={`sr-address-input-${index}`} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
+                    <input id={inputId} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
                       aria-controls={expanded ? listId : undefined}
                       aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
                       value={value} autoComplete="off"
@@ -260,6 +261,12 @@ export default function RoutePlanner() {
                         setEditing(endpoint);
                       }} />
                   </label>
+                  {value && <button type="button" className="sr-clear-address"
+                    aria-label={`Clear ${endpoint.toLowerCase()} address`}
+                    onClick={() => {
+                      updateEndpoint(endpoint, '');
+                      document.getElementById(inputId)?.focus();
+                    }}>×</button>}
                   <button type="button" aria-pressed={picking === endpoint}
                     aria-label={`Pick ${endpoint.toLowerCase()} on map`}
                     onClick={() => setPicking(current => current === endpoint ? null : endpoint)}>Pin</button>
@@ -271,7 +278,7 @@ export default function RoutePlanner() {
                     onMouseDown={event => event.preventDefault()}
                     onClick={() => {
                       updateEndpoint(endpoint, match.label, match);
-                      document.getElementById(`sr-address-input-${index}`)?.focus();
+                      document.getElementById(inputId)?.focus();
                     }}>{match.label}</button>)}
                 </div>}
                 {status && <p className="sr-suggestion-status" role="status">{status}</p>}

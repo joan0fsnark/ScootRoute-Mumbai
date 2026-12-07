@@ -71,6 +71,17 @@
 .sr-field label { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
 .sr-field input { display: block; width: 100%; border: 0; background: transparent; color: var(--ink); }
 .sr-field button { font-size: 14px; }
+.sr-field .sr-clear-address {
+  flex: 0 0 32px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+}
+.sr-field .sr-clear-address:hover { background: #373752; color: var(--ink); }
 .sr-letter { background: var(--green); color: #121222; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
 .sr-letter-1 { background: #c8b5ff; }
 .sr-locate { margin-top: 10px; padding: 3px 0; background: none; border: 0; color: #d5c8ff; text-decoration: underline; text-underline-offset: 3px; }
