@@ -4,7 +4,7 @@ import { AxiosError } from 'axios';
 import { routingErrorMessage } from '../components/web/routing-error.ts';
 import { buildValhallaCosting } from '../backend/src/config/costing.ts';
 import { parsePoint } from '../components/web/point-input.ts';
-import { places, sample } from '../components/web/demo.ts';
+import { isInMumbaiRoutingArea, places, sample } from '../components/web/demo.ts';
 
 test('place names and coordinates resolve without a service', () => {
   assert.deepEqual(parsePoint(` ${places[0].name.toLowerCase()} `, places), places[0].point);
@@ -46,4 +46,13 @@ test('reports the difference between an unavailable service and a rejected trip'
   assert.match(routingErrorMessage(offline, '50'), /reach the routing service/);
   assert.match(routingErrorMessage(timeout, '50'), /50 mph timed out/);
   assert.match(routingErrorMessage(rejected, '50'), /50 mph\. No path could be found/);
+});
+
+test('distinguishes Mumbai graph coverage from a pin without a nearby road', () => {
+  assert.equal(isInMumbaiRoutingArea({ latitude: 18.92213, longitude: 72.83303 }), true);
+  assert.equal(isInMumbaiRoutingArea({ latitude: 28.6129, longitude: 77.2295 }), false);
+  const unsnapped = new AxiosError('Bad Request', 'ERR_BAD_REQUEST', undefined, undefined, {
+    status: 400, data: { error: 'No suitable edges near location' },
+  });
+  assert.match(routingErrorMessage(unsnapped, '80', 'km/h'), /nearby street or public entrance/);
 });

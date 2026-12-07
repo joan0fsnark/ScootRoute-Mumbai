@@ -16,6 +16,9 @@ export function routingErrorMessage(error: unknown, speed: string, unit = 'mph')
   const { status, data } = error.response;
   if (status >= 400 && status < 500) {
     const detail = typeof data?.error === 'string' ? data.error.trim() : '';
+    if (/^no suitable edges near location\b/i.test(detail)) {
+      return 'No scooter-accessible street was found near one of the pins. Try placing it on a nearby street or public entrance.';
+    }
     return detail
       ? `Couldn’t route at ${speed} ${unit}. ${detail}`
       : `The routing service rejected this trip at ${speed} ${unit} (HTTP ${status}).`;

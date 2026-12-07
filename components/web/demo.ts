@@ -55,3 +55,8 @@ export const isMumbai = process.env.EXPO_PUBLIC_SCOOTROUTE_DEMO === 'mumbai';
 export const demoCity = isMumbai ? 'Mumbai' : 'San Francisco';
 export const places = isMumbai ? mumbaiPlaces : sanFranciscoPlaces;
 export const sample = isMumbai ? mumbaiSample : sanFranciscoSample;
+
+// Bounds of the BBBike Mumbai extract used to build the contest routing graph.
+export function isInMumbaiRoutingArea({ latitude, longitude }: LatLng): boolean {
+  return latitude >= 18.837 && latitude <= 19.355 && longitude >= 72.746 && longitude <= 73.155;
+}

@@ -4,7 +4,7 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import { fetchScooterRoute, searchAddresses } from '@/services/routing';
 import type { AddressMatch, LatLng, RouteResult } from '@/services/routing';
 
-import { demoCity, isMumbai, places, sample } from './demo';
+import { demoCity, isInMumbaiRoutingArea, isMumbai, places, sample } from './demo';
 import RideMap from './RideMap';
 import { parsePoint } from './point-input';
 import { routingErrorMessage } from './routing-error';
@@ -185,6 +185,16 @@ export default function RoutePlanner() {
       if (from.latitude === to.latitude && from.longitude === to.longitude) {
         setError('Choose a different destination.');
         return;
+      }
+      if (isMumbai) {
+        const startOutside = !isInMumbaiRoutingArea(from);
+        const endOutside = !isInMumbaiRoutingArea(to);
+        if (startOutside || endOutside) {
+          const affected = startOutside && endOutside ? 'Both pins are' : startOutside
+            ? 'Your start is' : 'Your destination is';
+          setError(`${affected} outside live routing coverage. Choose two places in the Mumbai area.`);
+          return;
+        }
       }
       lookingUpAddresses = false;
       const next = await fetchScooterRoute(from, to, {
