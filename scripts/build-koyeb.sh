@@ -17,7 +17,7 @@ for asset in valhalla.json valhalla_tiles.tar admin_data/admins.sqlite timezone_
   fi
 done
 
-EXPO_PUBLIC_SCOOTROUTE_DEMO=mumbai EXPO_PUBLIC_ROUTING_API_ORIGIN=/ npm run verify:web
+EXPO_PUBLIC_SCOOTROUTE_DEMO=mumbai EXPO_PUBLIC_ROUTING_API_ORIGIN=same-origin npm run verify:web
 docker build --platform linux/amd64 --target koyeb \
   --build-context "valhalla_data=$data" --build-context "web_dist=$PWD/dist" \
   -t "$image" backend

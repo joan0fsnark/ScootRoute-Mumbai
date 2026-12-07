@@ -12,4 +12,11 @@ for (const speed of [20, 25, 30, 35, 40, 45, 50]) {
 }
 assert.match(html, /href="\/planner\.css"/);
 assert.match(readFileSync(new URL('../dist/planner.css', import.meta.url), 'utf8'), /\.sr-workspace/);
+if (process.env.EXPO_PUBLIC_ROUTING_API_ORIGIN === 'same-origin') {
+  const entry = html.match(/src="(\/_expo\/static\/js\/web\/entry-[^"]+\.js)"/)?.[1];
+  assert.ok(entry, 'The planner should load a browser bundle.');
+  const bundle = readFileSync(new URL(`../dist${entry}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(bundle, /http:\/\/localhost:3000['"].{0,40}\/api\/routes/,
+    'The combined deployment must send route requests to its own origin.');
+}
 console.log('Static export contains the ScootRoute planner, sample, and stylesheet.');

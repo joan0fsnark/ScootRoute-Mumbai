@@ -2,6 +2,8 @@
 
 ScootRoute is an Expo app for planning scooter trips. The Express API asks Valhalla for routes, maneuvers, and elevation data.
 
+The product target is a scooter navigation experience comparable to Google Maps and Waze, with routes tailored to rider speed, hills, and highway access. Track address and place search, alternative routes, live turn-by-turn guidance and rerouting, traffic-aware ETAs, and incident reporting as part of that target. The contest build currently focuses on live route planning in Mumbai and runs on a free hosting tier.
+
 ## Repository layout
 
 - `app/`, `components/`, and `services/` contain the mobile app. Run Expo and mobile dependency commands from the repository root.
@@ -54,7 +56,7 @@ Serve the contents of `dist/` at the root of a static site or HTTP server. For a
 To serve the planner and routing API on one origin, build and run the production preview from the repository root:
 
 ```bash
-EXPO_PUBLIC_ROUTING_API_ORIGIN=/ npm run verify:web
+EXPO_PUBLIC_ROUTING_API_ORIGIN=same-origin npm run verify:web
 docker compose -f backend/docker-compose.yml up -d
 npm --prefix backend run build
 SCOOTROUTE_WEB_ROOT="$PWD/dist" npm --prefix backend start

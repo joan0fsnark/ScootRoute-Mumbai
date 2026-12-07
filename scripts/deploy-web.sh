@@ -21,7 +21,7 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if
 docker info --format '{{.ServerVersion}}' >/dev/null
 
 npm ci
-EXPO_PUBLIC_ROUTING_API_ORIGIN=/ npm run verify:web
+EXPO_PUBLIC_ROUTING_API_ORIGIN=same-origin npm run verify:web
 "${compose[@]}" up -d --build
 
 echo "Checking https://$host while Caddy and Valhalla start."

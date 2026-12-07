@@ -4,7 +4,8 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 
 const defaultOrigin = Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
-const apiOrigin = process.env.EXPO_PUBLIC_ROUTING_API_ORIGIN || defaultOrigin;
+const configuredOrigin = process.env.EXPO_PUBLIC_ROUTING_API_ORIGIN;
+const apiOrigin = configuredOrigin === 'same-origin' ? '' : configuredOrigin || defaultOrigin;
 const API_BASE_URL = `${apiOrigin.replace(/\/+$/, '')}/api/routes`;
 
 export interface LatLng {
