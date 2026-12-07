@@ -2,7 +2,7 @@
 
 ScootRoute is an Expo app for planning scooter trips. The Express API asks Valhalla for routes, maneuvers, and elevation data.
 
-The product target is a scooter navigation experience comparable to Google Maps and Waze, with routes tailored to rider speed, hills, and highway access. The India contest build supports address and place search across India and live route planning in the Mumbai area. Alternative routes, live turn-by-turn guidance and rerouting, traffic-aware ETAs, and incident reporting are future work.
+The product target is a scooter navigation experience comparable to Google Maps and Waze, with routes tailored to rider speed, hills, and highway access. The India contest build supports address and place search across India and live route planning in Mumbai metro. Alternative routes, live turn-by-turn guidance and rerouting, traffic-aware ETAs, and incident reporting are future work.
 
 ## Repository layout
 
@@ -41,7 +41,7 @@ npm ci
 npm run web
 ```
 
-Open **Explore SF example** for an illustrative waterfront ride with elevation and directions. For a live route, follow the backend setup above and choose a suggested place, enter latitude and longitude, or click the map to place a pin. Click an existing pin to clear its endpoint. A map click fills the start first, then sets or moves the destination. **Use my location** requires browser permission and a secure context such as HTTPS or localhost. The default routing data covers Northern California. The basemap needs internet access.
+Open **Explore SF example** for an illustrative waterfront ride with elevation and directions. For a live route, follow the backend setup above and choose a suggested place, enter latitude and longitude, or click the map to place a pin. Click an existing pin to clear its endpoint. A map click fills the start first, then sets or moves the destination. The form’s **Use my location** sets the start, and the map’s location control recenters the view. Both require browser permission and a secure context such as HTTPS or localhost. The default routing data covers Northern California. The basemap needs internet access.
 
 Type a street address, landmark, neighbourhood, or PIN code into either endpoint field. Address suggestions come from Photon and OpenStreetMap. The API forwards the search text to Photon and keeps no address search history. Use `SCOOTROUTE_PHOTON_URL` to point the API at another Photon instance. The Mumbai edition filters suggestions to India without restricting them to Mumbai. Valhalla still needs a routing graph covering both selected points.
 
@@ -97,22 +97,19 @@ To recheck after startup, run `node scripts/check-live-route.mjs https://scoot.p
 
 ### Mumbai contest demo on Koyeb Free
 
-The combined image serves the planner, API, and prebuilt Mumbai routing graph on one origin. The planner displays kilometres, km/h, and metres. The browser and native API contract still uses miles, seconds, and metres.
+The combined image serves the planner, API, and prebuilt Mumbai metro routing graph on one origin. The map opens on Dubai until a route endpoint is set or the Mumbai example is loaded. The planner displays kilometres, km/h, and metres. The browser and native API contract still uses miles, seconds, and metres.
 
 ```bash
-mkdir -p "$PWD/backend/custom_files/mumbai"
-data="$PWD/backend/custom_files/mumbai"
-curl -fL https://download.bbbike.org/osm/bbbike/Bombay/Bombay.osm.pbf \
-  -o "$data/mumbai.osm.pbf"
-docker run --rm --platform linux/amd64 -v "$data:/custom_files" \
-  -e build_elevation=True -e build_admins=True -e build_time_zones=True \
-  -e serve_tiles=False -e tile_urls= \
-  ghcr.io/gis-ops/docker-valhalla/valhalla@sha256:060da5b92e6024a67f65135c236d918b021d63e73d1808a0d55b7e7cbd17240c
+mkdir -p "$PWD/backend/custom_files"
+data="$PWD/backend/custom_files/mumbai-metro"
+source_pbf="$PWD/backend/custom_files/western-zone.osm.pbf"
+curl -fL https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf -o "$source_pbf"
+bash scripts/prepare-mumbai-metro.sh "$source_pbf" "$data"
 bash scripts/build-koyeb.sh "$data" scootroute-koyeb:mumbai
 docker run --rm --memory 512000000 --memory-swap 512000000 --cpus 0.1 \
   -p 127.0.0.1:3001:3000 scootroute-koyeb:mumbai
 ```
 
-Build the graph on a development computer. Keep the data directory separate from other Valhalla regions. The graph uses OpenStreetMap data via BBBike. The build also packages elevation tiles and timezone data.
+Build the graph on a development computer. The script crops Geofabrik’s Western Zone OpenStreetMap extract to the same bounds the planner uses to check routing coverage. The build also packages elevation tiles and timezone data.
 
-Check the running container with `node scripts/check-live-route.mjs http://localhost:3001`. Push the tested image to a registry and create a Koyeb **Docker image** web service in Frankfurt using the **Free** instance type. Expose HTTP port **3000** at **/** and set the HTTP health check to **/health**. Valhalla stays on container loopback. Run the same live-route check against the Koyeb HTTPS URL and confirm the route in a browser before submitting.
+Check Mumbai and cross-metro routes with `node scripts/check-live-route.mjs http://localhost:3001 --metro`. Push the tested image to a registry and create a Koyeb **Docker image** web service in Frankfurt using the **Free** instance type. Expose HTTP port **3000** at **/** and set the HTTP health check to **/health**. Valhalla stays on container loopback. Run the same live-route check against the Koyeb HTTPS URL and confirm the route in a browser before submitting.

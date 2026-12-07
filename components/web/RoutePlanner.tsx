@@ -36,8 +36,10 @@ export default function RoutePlanner() {
   const [route, setRoute] = useState<RouteResult | null>(null);
   const [isSample, setIsSample] = useState(false);
   const [fitMap, setFitMap] = useState(true);
+  const [mapCenter, setMapCenter] = useState<LatLng | null>(null);
   const [busy, setBusy] = useState(false);
-  const [locating, setLocating] = useState(false);
+  const [locating, setLocating] = useState<'start' | 'map' | null>(null);
+  const [mapLocationError, setMapLocationError] = useState('');
   const [error, setError] = useState('');
   const [details, setDetails] = useState<'elevation' | 'directions'>('elevation');
   const request = useRef(0);
@@ -85,7 +87,7 @@ export default function RoutePlanner() {
     setSuggestionStatus(null);
     if (endpoint === 'Start') {
       locationRequest.current++;
-      setLocating(false);
+      setLocating(null);
       setStart(value);
     } else setEnd(value);
     setSelected(current => ({ ...current, [endpoint]: match }));
@@ -126,20 +128,28 @@ export default function RoutePlanner() {
     }
   }
 
-  function locate() {
+  function locate(target: 'start' | 'map') {
+    const showError = target === 'map' ? setMapLocationError : setError;
     if (!navigator.geolocation) {
-      setError('Location is unavailable in this browser. You can set your start on the map.');
+      showError('Location is unavailable in this browser.');
       return;
     }
     const id = ++locationRequest.current;
-    setLocating(true);
-    setError('');
+    setLocating(target);
+    showError('');
     navigator.geolocation.getCurrentPosition(({ coords }) => {
-      if (id === locationRequest.current) updateEndpoint('Start', `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`);
+      if (id !== locationRequest.current) return;
+      setLocating(null);
+      if (target === 'map') {
+        setFitMap(false);
+        setMapCenter({ latitude: coords.latitude, longitude: coords.longitude });
+      } else {
+        updateEndpoint('Start', `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`);
+      }
     }, () => {
       if (id !== locationRequest.current) return;
-      setLocating(false);
-      setError('Couldn’t get your location. Check browser permissions or set your start on the map.');
+      setLocating(null);
+      showError('Couldn’t get your location. Check browser permissions and try again.');
     }, { timeout: 10000 });
   }
 
@@ -233,73 +243,79 @@ export default function RoutePlanner() {
 
   return <main className="sr-shell">
     <header className="sr-header">
-      <div className="sr-brand"><span className="sr-logo" aria-hidden="true">⤴</span>Scoot<span>Route</span></div>
+      <img className="sr-brand" src="/scootroute-wordmark.png" alt="ScootRoute" />
       <button type="button" className="sr-example" onClick={loadSample}>Explore {isMumbai ? 'Mumbai' : 'SF'} example</button>
     </header>
     <div className="sr-workspace">
       <aside className="sr-planner">
         <h1>Plan a ride</h1>
-        {isMumbai && <p className="sr-coverage">Search across India. Live routes are available in the Mumbai area.</p>}
+        {isMumbai && <p className="sr-coverage">Search across India. Live routing covers Mumbai metro.</p>}
         <form onSubmit={calculate}>
-          <div className="sr-endpoints">
-            {endpoints.map((endpoint, index) => {
-              const value = index ? end : start;
-              const inputId = `sr-address-input-${index}`;
-              const results = matches[endpoint];
-              const expanded = Boolean(results?.length);
-              const listId = addressListId(endpoint);
-              const active = highlighted?.endpoint === endpoint ? highlighted.index : -1;
-              const status = editing === endpoint && (suggestionStatus === 'loading'
-                ? 'Finding places…'
-                : suggestionStatus === 'unavailable' ? 'Suggestions are unavailable. Try again or use a map pin.'
-                : results?.length === 0 ? 'No places found. Try adding a city or PIN code.' : '');
-              return <div key={endpoint}>
-                <div className="sr-field">
-                  <span className={`sr-letter sr-letter-${index}`} aria-hidden="true">{index ? 'B' : 'A'}</span>
-                  <label>{endpoint}
-                    <input id={inputId} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
-                      aria-controls={expanded ? listId : undefined}
-                      aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
-                      value={value} autoComplete="off"
-                      dir="auto" maxLength={150} placeholder="Address, place, or coordinates"
+          <div className="sr-endpoint-group">
+            <div className="sr-endpoints">
+              {endpoints.map((endpoint, index) => {
+                const value = index ? end : start;
+                const inputId = `sr-address-input-${index}`;
+                const results = matches[endpoint];
+                const expanded = Boolean(results?.length);
+                const listId = addressListId(endpoint);
+                const active = highlighted?.endpoint === endpoint ? highlighted.index : -1;
+                const status = editing === endpoint && (suggestionStatus === 'loading'
+                  ? 'Finding places…'
+                  : suggestionStatus === 'unavailable' ? 'Suggestions are unavailable. Try again or use a map pin.'
+                  : results?.length === 0 ? 'No places found. Try adding a city or PIN code.' : '');
+                return <div key={endpoint}>
+                  <div className="sr-field">
+                    <span className={`sr-letter sr-letter-${index}`} aria-hidden="true">{index ? 'B' : 'A'}</span>
+                    <label>{endpoint}
+                      <input id={inputId} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
+                        aria-controls={expanded ? listId : undefined}
+                        aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
+                        value={value} autoComplete="off"
+                        dir="auto" maxLength={150} placeholder="Address or place"
+                        onClick={() => {
+                          if (value) updateEndpoint(endpoint, '');
+                        }}
+                        onKeyDown={event => handleSuggestionKey(event, endpoint)}
+                        onChange={event => {
+                          updateEndpoint(endpoint, event.target.value);
+                          setEditing(endpoint);
+                        }} />
+                    </label>
+                    {value && <button type="button" className="sr-clear-address"
+                      aria-label={`Clear ${endpoint.toLowerCase()} address`}
                       onClick={() => {
-                        if (value) updateEndpoint(endpoint, '');
-                      }}
-                      onKeyDown={event => handleSuggestionKey(event, endpoint)}
-                      onChange={event => {
-                        updateEndpoint(endpoint, event.target.value);
-                        setEditing(endpoint);
-                      }} />
-                  </label>
-                  {value && <button type="button" className="sr-clear-address"
-                    aria-label={`Clear ${endpoint.toLowerCase()} address`}
-                    onClick={() => {
-                      updateEndpoint(endpoint, '');
-                      document.getElementById(inputId)?.focus();
-                    }}>×</button>}
-                </div>
-                {expanded && <div id={listId} className="sr-address-matches" role="listbox" aria-label={`${endpoint} suggestions`}>
-                  {results?.map((match, matchIndex) => <button type="button" role="option" tabIndex={-1}
-                    id={`${listId}-${matchIndex}`} aria-selected={active === matchIndex}
-                    key={`${match.label}:${match.latitude}:${match.longitude}`}
-                    onMouseDown={event => event.preventDefault()}
-                    onClick={() => {
-                      updateEndpoint(endpoint, match.label, match);
-                      document.getElementById(inputId)?.focus();
-                    }}>{match.label}</button>)}
-                </div>}
-                {status && <p className="sr-suggestion-status" role="status">{status}</p>}
-              </div>;
-            })}
+                        updateEndpoint(endpoint, '');
+                        document.getElementById(inputId)?.focus();
+                      }}>×</button>}
+                  </div>
+                  {expanded && <div id={listId} className="sr-address-matches" role="listbox" aria-label={`${endpoint} suggestions`}>
+                    {results?.map((match, matchIndex) => <button type="button" role="option" tabIndex={-1}
+                      id={`${listId}-${matchIndex}`} aria-selected={active === matchIndex}
+                      key={`${match.label}:${match.latitude}:${match.longitude}`}
+                      onMouseDown={event => event.preventDefault()}
+                      onClick={() => {
+                        updateEndpoint(endpoint, match.label, match);
+                        document.getElementById(inputId)?.focus();
+                      }}>{match.label}</button>)}
+                  </div>}
+                  {status && <p className="sr-suggestion-status" role="status">{status}</p>}
+                </div>;
+              })}
+            </div>
+            <button className="sr-swap" type="button" aria-label="Swap start and destination"
+              title="Swap start and destination" disabled={!start && !end}
+              onClick={() => {
+                updateEndpoint('Start', end, selected.Destination);
+                updateEndpoint('Destination', start, selected.Start);
+              }}>
+              <span aria-hidden="true">↑</span><span aria-hidden="true">↓</span>
+            </button>
           </div>
           <div className="sr-endpoint-actions">
-            <button className="sr-locate" type="button" onClick={locate} disabled={locating}>
-              {locating ? 'Finding location…' : 'Use my location'}
+            <button className="sr-locate" type="button" onClick={() => locate('start')} disabled={locating !== null}>
+              {locating === 'start' ? 'Finding location…' : 'Use my location'}
             </button>
-            <button className="sr-locate" type="button" onClick={() => {
-              updateEndpoint('Start', end, selected.Destination);
-              updateEndpoint('Destination', start, selected.Start);
-            }}>Swap endpoints</button>
           </div>
           <fieldset>
             <legend>Scooter setup</legend>
@@ -325,7 +341,8 @@ export default function RoutePlanner() {
       <div className="sr-results">
         <div className="sr-map-wrap">
           <RideMap origin={origin} destination={destination} coordinates={route?.coordinates}
-            fitView={fitMap} onPick={point => {
+            fitView={fitMap} centerOn={mapCenter} onLocate={() => locate('map')} locating={locating === 'map'}
+            locationButtonDisabled={locating !== null} locationError={mapLocationError} onPick={point => {
               updateEndpoint(nextPin, `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`);
               setFitMap(false);
             }} onRemove={endpoint => {
@@ -350,9 +367,9 @@ export default function RoutePlanner() {
             <div><span>{Math.round(high * elevationFactor)} {elevationUnit}</span><span>{Math.round(low * elevationFactor)} {elevationUnit}</span></div>
             <svg viewBox="0 0 700 70" preserveAspectRatio="none" role="img"
               aria-label={`Elevation profile from ${Math.round(low * elevationFactor)} to ${Math.round(high * elevationFactor)} ${isMumbai ? 'metres' : 'feet'}`}>
-              <defs><linearGradient id="sr-fill" x1="0%" y1="0%" x2="0%" y2="100%"><stop stopColor="#a5ff66" stopOpacity=".36" /><stop offset="100%" stopColor="#a5ff66" stopOpacity=".02" /></linearGradient></defs>
+              <defs><linearGradient id="sr-fill" x1="0%" y1="0%" x2="0%" y2="100%"><stop stopColor="var(--mint)" stopOpacity=".75" /><stop offset="100%" stopColor="var(--mint)" stopOpacity=".04" /></linearGradient></defs>
               <polygon points={`0,70 ${profile} 700,70`} fill="url(#sr-fill)" />
-              <polyline points={profile} fill="none" stroke="#a5ff66" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              <polyline points={profile} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </svg>
           </div> : <p>Elevation data is unavailable for this route.</p> :
             <ol className="sr-directions">{route.maneuvers.map((step, index) =>

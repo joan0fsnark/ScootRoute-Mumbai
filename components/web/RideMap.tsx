@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LatLng } from '@/services/routing';
-import { places } from './demo';
+import { defaultMapCenter } from './demo';
 
 const tileSize = 256;
 const world = (zoom: number) => tileSize * 2 ** zoom;
@@ -21,9 +21,17 @@ type Props = {
   onPick: (point: LatLng) => void;
   onRemove: (endpoint: 'Start' | 'Destination') => void;
   fitView: boolean;
+  centerOn: LatLng | null;
+  onLocate: () => void;
+  locating: boolean;
+  locationButtonDisabled: boolean;
+  locationError: string;
 };
 
-export default function RideMap({ origin, destination, coordinates, onPick, onRemove, fitView }: Props) {
+export default function RideMap({
+  origin, destination, coordinates, onPick, onRemove, fitView, centerOn,
+  onLocate, locating, locationButtonDisabled, locationError,
+}: Props) {
   const map = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
   const [size, setSize] = useState([0, 0]);
@@ -42,7 +50,7 @@ export default function RideMap({ origin, destination, coordinates, onPick, onRe
   useEffect(() => {
     if (!fitView || !width || !height) return;
     const points = coordinates?.length ? coordinates : [origin, destination].filter(p => p !== null);
-    const bounds = (points.length ? points : [places[0].point])
+    const bounds = (points.length ? points : [defaultMapCenter])
       .map(point => project(point, 0));
     const xs = bounds.map(([x]) => x);
     const ys = bounds.map(([, y]) => y);
@@ -61,6 +69,15 @@ export default function RideMap({ origin, destination, coordinates, onPick, onRe
       y: (minY + maxY) / 2 * 2 ** zoom + bottomInset / 2,
     });
   }, [coordinates, origin, destination, fitView, width, height]);
+
+  useEffect(() => {
+    if (!centerOn) return;
+    setView(current => {
+      const zoom = Math.max(current.zoom, 13);
+      const [x, y] = project(centerOn, zoom);
+      return { zoom, x, y };
+    });
+  }, [centerOn]);
 
   const left = view.x - width / 2;
   const top = view.y - height / 2;
@@ -117,8 +134,8 @@ export default function RideMap({ origin, destination, coordinates, onPick, onRe
       <div className="sr-tiles" aria-hidden="true">{tiles}</div>
       <svg className="sr-overlay" width="100%" height="100%" aria-hidden="true">
         {path && <>
-          <polyline points={path} fill="none" stroke="#101226" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
-          <polyline points={path} fill="none" stroke="#a5ff66" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={path} fill="none" stroke="#fffdf4" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={path} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
         </>}
       </svg>
     </div>
@@ -134,6 +151,11 @@ export default function RideMap({ origin, destination, coordinates, onPick, onRe
     <div className="sr-map-controls">
       <button aria-label="Zoom in" onClick={() => zoomBy(1)}>+</button>
       <button aria-label="Zoom out" onClick={() => zoomBy(-1)}>−</button>
+      <button type="button" aria-label={locating ? 'Finding your location' : 'Center map on my location'}
+        title="Center map on my location" disabled={locationButtonDisabled} onClick={onLocate}>
+        <span aria-hidden="true">⌖</span>
+      </button>
+      {locationError && <p className="sr-map-location-error" role="alert">{locationError}</p>}
     </div>
     <small className="sr-attribution">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></small>
   </section>;

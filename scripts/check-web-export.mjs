@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8').replaceAll('<!-- -->', '');
 assert.match(html, /Find my route/);
+assert.match(html, /Center map on my location/);
+assert.match(html, /Swap start and destination/);
+assert.match(html, /src="\/scootroute-wordmark\.png"/);
+assert.ok(readFileSync(new URL('../dist/scootroute-wordmark.png', import.meta.url)).length);
 const isMumbai = process.env.EXPO_PUBLIC_SCOOTROUTE_DEMO === 'mumbai';
 assert.ok(html.includes(isMumbai ? 'Explore Mumbai example' : 'Explore SF example'));
 for (const endpoint of [0, 1]) {
