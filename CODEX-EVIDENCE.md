@@ -29,6 +29,8 @@ The production web export ran on the same local origin as the Express API, backe
 
 The India contest build packages Mumbai OpenStreetMap data from BBBike with the web planner and API in one 421 MB image. A local cold-start check capped Docker at 0.1 vCPU and 512 MB RAM with swap disabled. The Gateway of India to Chhatrapati Shivaji Maharaj Terminus ride returned 13 directions and 95 elevation samples, with peak container memory of 172 MB and no out-of-memory events. The Mumbai planner displays metric units.
 
+The expanded graph uses a Mumbai metro crop of Geofabrik’s Western Zone OpenStreetMap extract. The local image measured 428 MB. Under a 0.1 vCPU and 512 MB RAM cap with swap disabled, the live-route check returned four rides with directions and elevation. Gateway of India to CSMT was 2.81 km, Thane to Nalasopara was 59.70 km, Kalyan to Badlapur was 15.72 km, and Vashi to Panvel was 24.59 km. Peak container memory was 76 MB during that run, with no out-of-memory events. The public Koyeb check is pending.
+
 ## Submission links and evidence still to verify
 
 - Public GitHub repository with this code, commit history, tests, and `AGENTS.md`.

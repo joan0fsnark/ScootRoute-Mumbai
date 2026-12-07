@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import polyline from '@mapbox/polyline';
 
-const [, , site, mode] = process.argv;
-assert(site && (mode === undefined || mode === '--wait'),
-  'Usage: node scripts/check-live-route.mjs <site-origin> [--wait]');
+const [, , site, ...flags] = process.argv;
+assert(site && flags.every(flag => flag === '--wait' || flag === '--metro'),
+  'Usage: node scripts/check-live-route.mjs <site-origin> [--wait] [--metro]');
 const origin = new URL(site);
 const local = ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname);
 assert(origin.protocol === 'https:' || (origin.protocol === 'http:' && local),
@@ -21,19 +21,13 @@ async function request(path, options) {
   return response;
 }
 
-async function check() {
-  const homepage = await request('/');
-  const html = await homepage.text();
-  assert.match(html, /Find my route/, 'The home page should contain the planner.');
-  const mumbai = html.replaceAll('<!-- -->', '').includes('Explore Mumbai example');
-  await request('/planner.css');
+async function checkRoute(label, origin, destination) {
   const routeResponse = await request('/api/routes/calculate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      // Public landmarks used in the planner's example.
-      origin: mumbai ? { lat: 18.92213, lon: 72.83303 } : { lat: 37.79548, lon: -122.39369 },
-      destination: mumbai ? { lat: 18.93989, lon: 72.83545 } : { lat: 37.80588, lon: -122.43044 },
+      origin,
+      destination,
       maxSpeedMph: 30,
       avoidHills: true,
       avoidHighways: true,
@@ -45,10 +39,30 @@ async function check() {
   assert(typeof shape === 'string' && polyline.decode(shape, 6).length > 1, 'Route geometry is missing.');
   assert(maneuvers?.length > 0 && maneuvers.every(step => step.instruction?.trim()), 'Directions are missing.');
   assert(elevationProfile?.length > 1 && elevationProfile.every(Number.isFinite), 'Elevation is missing.');
-  console.log(`Verified ${origin.origin} · ${summary.distanceMiles.toFixed(2)} mi · ${maneuvers.length} directions · ${elevationProfile.length} elevation samples`);
+  console.log(`${label} · ${(summary.distanceMiles * 1.609344).toFixed(2)} km · ${maneuvers.length} directions · ${elevationProfile.length} elevation samples`);
 }
 
-const deadline = Date.now() + (mode === '--wait' ? 20 * 60_000 : 0);
+async function check() {
+  const homepage = await request('/');
+  const html = await homepage.text();
+  assert.match(html, /Find my route/, 'The home page should contain the planner.');
+  const mumbai = html.replaceAll('<!-- -->', '').includes('Explore Mumbai example');
+  await request('/planner.css');
+  console.log(`Checking ${origin.origin}`);
+  if (!mumbai) {
+    assert(!flags.includes('--metro'), 'The metro test requires the Mumbai build.');
+    await checkRoute('Ferry Building to Fort Mason', { lat: 37.79548, lon: -122.39369 }, { lat: 37.80588, lon: -122.43044 });
+    return;
+  }
+  await checkRoute('Gateway of India to CSMT', { lat: 18.92213, lon: 72.83303 }, { lat: 18.93989, lon: 72.83545 });
+  if (flags.includes('--metro')) {
+    await checkRoute('Thane to Nalasopara', { lat: 19.18549, lon: 72.97627 }, { lat: 19.42075, lon: 72.81922 });
+    await checkRoute('Kalyan to Badlapur', { lat: 19.23522, lon: 73.13449 }, { lat: 19.16665, lon: 73.24000 });
+    await checkRoute('Vashi to Panvel', { lat: 19.06425, lon: 72.99812 }, { lat: 18.99074, lon: 73.12322 });
+  }
+}
+
+const deadline = Date.now() + (flags.includes('--wait') ? 20 * 60_000 : 0);
 while (true) {
   try {
     await check();

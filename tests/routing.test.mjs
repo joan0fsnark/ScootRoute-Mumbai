@@ -50,6 +50,8 @@ test('reports the difference between an unavailable service and a rejected trip'
 
 test('distinguishes Mumbai graph coverage from a pin without a nearby road', () => {
   assert.equal(isInMumbaiRoutingArea({ latitude: 18.92213, longitude: 72.83303 }), true);
+  assert.equal(isInMumbaiRoutingArea({ latitude: 19.42075, longitude: 72.81922 }), true);
+  assert.equal(isInMumbaiRoutingArea({ latitude: 19.16665, longitude: 73.24 }), true);
   assert.equal(isInMumbaiRoutingArea({ latitude: 28.6129, longitude: 77.2295 }), false);
   const unsnapped = new AxiosError('Bad Request', 'ERR_BAD_REQUEST', undefined, undefined, {
     status: 400, data: { error: 'No suitable edges near location' },

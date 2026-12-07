@@ -1,4 +1,5 @@
 import type { LatLng, RouteResult } from '@/services/routing';
+import mumbaiRoutingBounds from './mumbai-routing-bounds.json' with { type: 'json' };
 
 const sanFranciscoPlaces: { name: string; point: LatLng }[] = [
   { name: 'Ferry Building', point: { latitude: 37.79548, longitude: -122.39369 } },
@@ -55,8 +56,11 @@ export const isMumbai = process.env.EXPO_PUBLIC_SCOOTROUTE_DEMO === 'mumbai';
 export const demoCity = isMumbai ? 'Mumbai' : 'San Francisco';
 export const places = isMumbai ? mumbaiPlaces : sanFranciscoPlaces;
 export const sample = isMumbai ? mumbaiSample : sanFranciscoSample;
+export const defaultMapCenter = isMumbai
+  ? { latitude: 25.20485, longitude: 55.27078 }
+  : sanFranciscoPlaces[0].point;
 
-// Bounds of the BBBike Mumbai extract used to build the contest routing graph.
 export function isInMumbaiRoutingArea({ latitude, longitude }: LatLng): boolean {
-  return latitude >= 18.837 && latitude <= 19.355 && longitude >= 72.746 && longitude <= 73.155;
+  const [west, south, east, north] = mumbaiRoutingBounds;
+  return latitude >= south && latitude <= north && longitude >= west && longitude <= east;
 }
