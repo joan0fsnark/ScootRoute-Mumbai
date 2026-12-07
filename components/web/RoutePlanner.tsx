@@ -233,6 +233,7 @@ export default function RoutePlanner() {
         <form onSubmit={calculate}>
           <div className="sr-endpoints">
             {endpoints.map((endpoint, index) => {
+              const value = index ? end : start;
               const results = matches[endpoint];
               const expanded = Boolean(results?.length);
               const listId = addressListId(endpoint);
@@ -248,8 +249,11 @@ export default function RoutePlanner() {
                     <input id={`sr-address-input-${index}`} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
                       aria-controls={expanded ? listId : undefined}
                       aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
-                      value={index ? end : start} autoComplete="off"
+                      value={value} autoComplete="off"
                       dir="auto" maxLength={150} placeholder="Address, place, or coordinates"
+                      onClick={() => {
+                        if (value) updateEndpoint(endpoint, '');
+                      }}
                       onKeyDown={event => handleSuggestionKey(event, endpoint)}
                       onChange={event => {
                         updateEndpoint(endpoint, event.target.value);
