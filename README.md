@@ -41,7 +41,7 @@ npm ci
 npm run web
 ```
 
-Open **Explore SF example** for an illustrative waterfront ride with elevation and directions. For a live route, follow the backend setup above and choose a suggested place, enter latitude and longitude, or set each endpoint using **Pin** on the map. **Use my location for start** requires browser permission and a secure context such as HTTPS or localhost. The default routing data covers Northern California. The basemap needs internet access.
+Open **Explore SF example** for an illustrative waterfront ride with elevation and directions. For a live route, follow the backend setup above and choose a suggested place, enter latitude and longitude, or click the map to place a pin. Click an existing pin to clear its endpoint. A map click fills the start first, then sets or moves the destination. **Use my location** requires browser permission and a secure context such as HTTPS or localhost. The default routing data covers Northern California. The basemap needs internet access.
 
 Type a street address, landmark, neighbourhood, or PIN code into either endpoint field. Address suggestions come from Photon and OpenStreetMap. The API forwards the search text to Photon and keeps no address search history. Use `SCOOTROUTE_PHOTON_URL` to point the API at another Photon instance. The Mumbai edition filters suggestions to India without restricting them to Mumbai. Valhalla still needs a routing graph covering both selected points.
 

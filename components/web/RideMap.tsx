@@ -19,10 +19,11 @@ type Props = {
   destination: LatLng | null;
   coordinates?: LatLng[];
   onPick: (point: LatLng) => void;
-  picking: boolean;
+  onRemove: (endpoint: 'Start' | 'Destination') => void;
+  fitView: boolean;
 };
 
-export default function RideMap({ origin, destination, coordinates, onPick, picking }: Props) {
+export default function RideMap({ origin, destination, coordinates, onPick, onRemove, fitView }: Props) {
   const map = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
   const [size, setSize] = useState([0, 0]);
@@ -39,7 +40,7 @@ export default function RideMap({ origin, destination, coordinates, onPick, pick
   }, []);
 
   useEffect(() => {
-    if (!width || !height) return;
+    if (!fitView || !width || !height) return;
     const points = coordinates?.length ? coordinates : [origin, destination].filter(p => p !== null);
     const bounds = (points.length ? points : [places[0].point])
       .map(point => project(point, 0));
@@ -59,7 +60,7 @@ export default function RideMap({ origin, destination, coordinates, onPick, pick
       x: (minX + maxX) / 2 * 2 ** zoom - leftInset / 2,
       y: (minY + maxY) / 2 * 2 ** zoom + bottomInset / 2,
     });
-  }, [coordinates, origin, destination, width, height]);
+  }, [coordinates, origin, destination, fitView, width, height]);
 
   const left = view.x - width / 2;
   const top = view.y - height / 2;
@@ -90,7 +91,7 @@ export default function RideMap({ origin, destination, coordinates, onPick, pick
   const path = coordinates?.map(point => position(point).join(',')).join(' ');
 
   return <section className="sr-map" aria-label="Route map">
-    <div ref={map} className={`sr-map-surface ${picking ? 'is-picking' : ''}`}
+    <div ref={map} className="sr-map-surface"
       onPointerDown={event => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -107,7 +108,7 @@ export default function RideMap({ origin, destination, coordinates, onPick, pick
       }}
       onPointerCancel={() => { drag.current = null; }}
       onPointerUp={event => {
-        if (picking && drag.current && !drag.current.moved) {
+        if (drag.current && !drag.current.moved) {
           const rect = event.currentTarget.getBoundingClientRect();
           onPick(unproject(left + event.clientX - rect.left, top + event.clientY - rect.top, view.zoom));
         }
@@ -119,16 +120,17 @@ export default function RideMap({ origin, destination, coordinates, onPick, pick
           <polyline points={path} fill="none" stroke="#101226" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
           <polyline points={path} fill="none" stroke="#a5ff66" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
         </>}
-        {[origin, destination].map((point, index) => {
-          if (!point) return null;
-          const [x, y] = position(point);
-          return <g key={index} transform={`translate(${x},${y})`}>
-            <circle r="15" fill={index ? '#c8b5ff' : '#a5ff66'} stroke="#101226" strokeWidth="3" />
-            <text textAnchor="middle" dy=".35em" fill="#141522" fontSize="12" fontWeight="800">{index ? 'B' : 'A'}</text>
-          </g>;
-        })}
       </svg>
     </div>
+    {[origin, destination].map((point, index) => {
+      if (!point) return null;
+      const [x, y] = position(point);
+      const endpoint = index ? 'Destination' : 'Start';
+      const label = `Remove ${endpoint.toLowerCase()} pin`;
+      return <button key={endpoint} type="button" className={`sr-map-pin sr-map-pin-${index}`}
+        style={{ left: x, top: y }} aria-label={label} title={label}
+        onClick={() => onRemove(endpoint)}>{index ? 'B' : 'A'}</button>;
+    })}
     <div className="sr-map-controls">
       <button aria-label="Zoom in" onClick={() => zoomBy(1)}>+</button>
       <button aria-label="Zoom out" onClick={() => zoomBy(-1)}>−</button>

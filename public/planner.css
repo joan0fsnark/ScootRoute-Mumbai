@@ -96,14 +96,29 @@
 .sr-map-wrap { position: relative; }
 .sr-map { position: relative; height: max(510px, calc(100dvh - 66px)); border-top: 1px solid var(--line); overflow: hidden; background: #181b24; }
 .sr-map-surface, .sr-tiles, .sr-overlay { position: absolute; inset: 0; }
-.sr-map-surface { cursor: grab; touch-action: none; }
+.sr-map-surface { cursor: crosshair; touch-action: none; }
 .sr-map-surface:active { cursor: grabbing; }
-.sr-map-surface.is-picking { cursor: crosshair; }
+.sr-map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 3px solid #101226;
+  border-radius: 50%;
+  background: var(--green);
+  color: #141522;
+  font-weight: 800 !important;
+}
+.sr-map-pin-1 { background: #c8b5ff; }
+.sr-map-pin:hover { filter: brightness(1.15); }
 .sr-tiles { filter: invert(1) hue-rotate(180deg) saturate(.52) brightness(.83); }
 .sr-tiles img { position: absolute; max-width: none; user-select: none; pointer-events: none; }
 .sr-map-controls { position: absolute; right: 18px; top: 66px; display: grid; gap: 4px; }
 .sr-map-controls button { width: 44px; height: 44px; padding: 2px; font-size: 22px; }
-.sr-map-label { position: absolute; right: 18px; top: 18px; background: #1b1b31; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; font-size: 14px; pointer-events: none; }
+.sr-map-label { position: absolute; right: 18px; top: 18px; max-width: calc(100% - 36px); background: #1b1b31; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; font-size: 14px; pointer-events: none; }
 .sr-attribution { position: absolute; bottom: 0; right: 0; padding: 2px 10px; color: var(--muted); background: #121222; font-size: 12px; }
 .sr-attribution a { color: var(--muted); }
 .sr-ride-header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 21px; }

@@ -35,7 +35,7 @@ export default function RoutePlanner() {
   const [highways, setHighways] = useState(true);
   const [route, setRoute] = useState<RouteResult | null>(sample);
   const [isSample, setIsSample] = useState(true);
-  const [picking, setPicking] = useState<Endpoint | null>(null);
+  const [fitMap, setFitMap] = useState(true);
   const [busy, setBusy] = useState(false);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
@@ -46,6 +46,7 @@ export default function RoutePlanner() {
   const parsedEnd = useMemo(() => parsePoint(end, places), [end]);
   const origin = selected.Start ?? parsedStart;
   const destination = selected.Destination ?? parsedEnd;
+  const nextPin: Endpoint = origin ? 'Destination' : 'Start';
   const searchText = editing === 'Start' && !origin ? start.trim()
     : editing === 'Destination' && !destination ? end.trim() : '';
 
@@ -78,6 +79,7 @@ export default function RoutePlanner() {
   }
 
   function updateEndpoint(endpoint: Endpoint, value: string, match?: AddressMatch) {
+    setFitMap(true);
     setEditing(null);
     setHighlighted(null);
     setSuggestionStatus(null);
@@ -125,7 +127,6 @@ export default function RoutePlanner() {
   }
 
   function locate() {
-    setPicking(null);
     if (!navigator.geolocation) {
       setError('Location is unavailable in this browser. You can set your start on the map.');
       return;
@@ -152,7 +153,6 @@ export default function RoutePlanner() {
       return;
     }
     clearRoute();
-    setPicking(null);
     const id = request.current;
     setBusy(true);
     let lookingUpAddresses = !origin || !destination;
@@ -191,6 +191,7 @@ export default function RoutePlanner() {
         maxSpeedMph: Number(speed), avoidHills: hills, avoidHighways: highways,
       });
       if (request.current !== id) return;
+      setFitMap(true);
       setRoute(next);
       setIsSample(false);
     } catch (error) {
@@ -210,7 +211,6 @@ export default function RoutePlanner() {
     setSpeed('30');
     setHills(true);
     setHighways(true);
-    setPicking(null);
     setDetails('elevation');
     setIsSample(true);
     setRoute(sample);
@@ -267,9 +267,6 @@ export default function RoutePlanner() {
                       updateEndpoint(endpoint, '');
                       document.getElementById(inputId)?.focus();
                     }}>×</button>}
-                  <button type="button" aria-pressed={picking === endpoint}
-                    aria-label={`Pick ${endpoint.toLowerCase()} on map`}
-                    onClick={() => setPicking(current => current === endpoint ? null : endpoint)}>Pin</button>
                 </div>
                 {expanded && <div id={listId} className="sr-address-matches" role="listbox" aria-label={`${endpoint} suggestions`}>
                   {results?.map((match, matchIndex) => <button type="button" role="option" tabIndex={-1}
@@ -292,7 +289,6 @@ export default function RoutePlanner() {
             <button className="sr-locate" type="button" onClick={() => {
               updateEndpoint('Start', end, selected.Destination);
               updateEndpoint('Destination', start, selected.Start);
-              setPicking(null);
             }}>Swap endpoints</button>
           </div>
           <fieldset>
@@ -319,13 +315,17 @@ export default function RoutePlanner() {
       <div className="sr-results">
         <div className="sr-map-wrap">
           <RideMap origin={origin} destination={destination} coordinates={route?.coordinates}
-            picking={!!picking} onPick={point => {
-              if (!picking) return;
-              updateEndpoint(picking, `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`);
-              setPicking(null);
+            fitView={fitMap} onPick={point => {
+              updateEndpoint(nextPin, `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`);
+              setFitMap(false);
+            }} onRemove={endpoint => {
+              updateEndpoint(endpoint, '');
+              setFitMap(false);
             }} />
-          <div className="sr-map-label" role="status">{picking ? `Tap the map to set your ${picking.toLowerCase()}` :
-            route && isSample ? `${demoCity} · Sample route` : 'Route map'}</div>
+          <div className="sr-map-label" role="status">
+            {route && isSample && <div>{demoCity} · Sample route</div>}
+            <div>{origin && destination ? 'Tap map to move destination' : `Tap map to set ${nextPin.toLowerCase()}`}. Tap a pin to remove it.</div>
+          </div>
         </div>
         {route && <section className="sr-ride" aria-label="Route details">
           <div className="sr-ride-header">
