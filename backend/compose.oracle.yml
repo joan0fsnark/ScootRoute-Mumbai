@@ -21,6 +21,9 @@ services:
     environment:
       PORT: "3000"
       VALHALLA_URL: http://valhalla:8002
+      SCOOTROUTE_WEB_ROOT: /web
+    volumes:
+      - ../dist:/web:ro
     depends_on:
       - valhalla
 

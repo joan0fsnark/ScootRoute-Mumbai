@@ -30,26 +30,85 @@ npm start
 
 The app defaults to the local API on a simulator or emulator. For a physical phone, start Expo with `EXPO_PUBLIC_ROUTING_API_ORIGIN` set to the Mac's LAN address and port 3000, or use the deployed HTTPS API origin.
 
+## Browser planner
+
+Use Node.js 22.18 or later. From the repository root:
+
+```bash
+npm ci
+npm run web
+```
+
+Open **Explore SF example** for an illustrative waterfront ride with elevation and directions. For a live route, follow the backend setup above and choose a suggested place, enter latitude and longitude, or set each endpoint using **Pin** on the map. **Use my location for start** requires browser permission and a secure context such as HTTPS or localhost. The default routing data covers Northern California. The basemap needs internet access.
+
+### Verify and package the web release
+
+```bash
+npm run verify:web
+```
+
+This runs the type checker, the tests, a production export, and a check of the exported page. The export is written to `dist/`. To use a deployed backend, set `EXPO_PUBLIC_ROUTING_API_ORIGIN` to its HTTPS origin **before** running the export. The value is embedded in the client bundle and must be public.
+
+Serve the contents of `dist/` at the root of a static site or HTTP server. For a local release preview, run `python3 -m http.server 8080 --directory dist` and visit `http://localhost:8080`. The example works without the routing backend. For live calculations, verify backend `/health` and calculate a ride between the Ferry Building and Fort Mason on the deployed web build.
+
+To serve the planner and routing API on one origin, build and run the production preview from the repository root:
+
+```bash
+EXPO_PUBLIC_ROUTING_API_ORIGIN=/ npm run verify:web
+docker compose -f backend/docker-compose.yml up -d
+npm --prefix backend run build
+SCOOTROUTE_WEB_ROOT="$PWD/dist" npm --prefix backend start
+```
+
+Open `http://localhost:3000`, select **Find my route**, and check the map, directions, and elevation. For the Caddy HTTPS deployment, put the same export in `dist/` at the root of the deployment checkout before starting Compose. The API service mounts that directory and Caddy serves the planner and API through the configured hostname.
+
+The [Codex evidence pack](CODEX-EVIDENCE.md) records the web build and the items still to verify for the challenge.
+
+### Runnable Mac app
+
+Unzip `ScootRoute-mac.zip` and open `ScootRoute.app`. The app bundles the web planner and serves it to its own window over loopback. It requires macOS 12 or later and supports both Apple silicon and Intel. The San Francisco example needs no routing service. Live route calculation still needs the API described above.
+
+The local build is ad hoc signed. A downloaded copy may require a notarized distribution build to open on a judge's Mac. The browser release supports other platforms.
+
+To build the Mac release from source, use Xcode or the Xcode command-line tools:
+
+```bash
+npm run verify:web
+bash scripts/package-mac.sh
+```
+
+The archive appears at `dist-mac/ScootRoute-mac.zip`.
+
 ## Deploy the backend
 
-On the deployment host, point the API hostname at the host and allow inbound HTTP and HTTPS. From the repository root, set `SCOOTROUTE_HOST` to that hostname and run:
+Use a Linux host with Node.js 22.18 or later, Docker Compose, and a public IP. Point the new hostname at that IP and allow inbound TCP 80 and 443. On the host, run this from the checkout you want to publish:
 
 ```bash
-docker compose -f backend/compose.oracle.yml up -d --build
+bash scripts/deploy-web.sh scoot.pixelandwhisk.com
 ```
 
-Caddy serves HTTPS and forwards API requests to Express. Valhalla uses persistent storage and communicates with Express over the Compose network. Verify `/health` and a real route over HTTPS before setting the app's API origin for a tester build.
+The script installs the web dependencies from the lockfile, verifies and exports the planner, builds the API with its own lockfile, and starts Caddy, Express, and Valhalla. It waits up to 20 minutes for the public HTTPS site to return a live route with directions and elevation. Valhalla keeps its routing data on a persistent volume. Preparing the Northern California graph on a fresh host can take longer than the script's wait window.
 
-### Build the combined beta image
+To recheck after startup, run `node scripts/check-live-route.mjs https://scoot.pixelandwhisk.com` from a checkout with dependencies installed. Before submitting the URL, open it in a browser, calculate the Ferry Building to Fort Mason ride, and check the map and directions.
 
-The `koyeb` Docker target runs Express and Valhalla in one container. Pass the absolute path to an existing Valhalla data directory as a BuildKit context. The build copies the prebuilt tile archive, the elevation data, and the databases needed for routing.
+### Mumbai contest demo on Koyeb Free
+
+The combined image serves the planner, API, and prebuilt Mumbai routing graph on one origin. The planner displays kilometres, km/h, and metres. The browser and native API contract still uses miles, seconds, and metres.
 
 ```bash
-docker build --platform linux/amd64 --target koyeb \
-  --build-context "valhalla_data=$VALHALLA_DATA_DIR" \
-  -t scootroute-koyeb:local backend
+mkdir -p "$PWD/backend/custom_files/mumbai"
+data="$PWD/backend/custom_files/mumbai"
+curl -fL https://download.bbbike.org/osm/bbbike/Bombay/Bombay.osm.pbf \
+  -o "$data/mumbai.osm.pbf"
+docker run --rm --platform linux/amd64 -v "$data:/custom_files" \
+  -e build_elevation=True -e build_admins=True -e build_time_zones=True \
+  -e serve_tiles=False -e tile_urls= \
+  ghcr.io/gis-ops/docker-valhalla/valhalla@sha256:060da5b92e6024a67f65135c236d918b021d63e73d1808a0d55b7e7cbd17240c
+bash scripts/build-koyeb.sh "$data" scootroute-koyeb:mumbai
 docker run --rm --memory 512000000 --memory-swap 512000000 --cpus 0.1 \
-  -p 127.0.0.1:3001:3000 scootroute-koyeb:local
+  -p 127.0.0.1:3001:3000 scootroute-koyeb:mumbai
 ```
 
-Configure the hosting service to forward HTTP to port 3000 and check `/health`. The API starts listening once Valhalla is ready. Valhalla listens inside the container on loopback.
+Build the graph on a development computer. Keep the data directory separate from other Valhalla regions. The graph uses OpenStreetMap data via BBBike. The build also packages elevation tiles and timezone data.
+
+Check the running container with `node scripts/check-live-route.mjs http://localhost:3001`. Push the tested image to a registry and create a Koyeb **Docker image** web service in Frankfurt using the **Free** instance type. Expose HTTP port **3000** at **/** and set the HTTP health check to **/health**. Valhalla stays on container loopback. Run the same live-route check against the Koyeb HTTPS URL and confirm the route in a browser before submitting.
