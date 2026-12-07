@@ -18,7 +18,7 @@ Codex used a GPT-6-family model in this session. The available session metadata 
 | Test | Added tests for place and coordinate inputs, Valhalla costing preferences, and sample geometry and totals. Added a smoke check for the exported planner and stylesheet. Verified the type check, all three tests, and production export. In Chrome, checked sample directions, invalid input feedback, sample reset, and map rendering. Launched the extracted Mac release and verified that the sample directions loaded in the app window. Verified the archive, local signature, and both CPU architectures. |
 | Review | Checked that stale route and geolocation responses cannot overwrite newly edited endpoints, and that calculation failures and illustrative ride data are clearly labeled. |
 | Document | Added browser setup and release instructions in `README.md` and contributor instructions in `AGENTS.md`. |
-| Ship | Added the static web export and a universal Mac app package. A public release link and the live Valhalla smoke test remain open. |
+| Ship | Added the static web export and a universal Mac app package. Public deployment and its HTTPS smoke test remain open. |
 | Automate | Added `npm run verify:web` to run TypeScript, tests, a production web export, and an export smoke check together. Added a repeatable Mac packaging script that builds both architectures, signs locally, and checks the release archive. |
 
 Codex capabilities used here include browser inspection of the event and form, repository inspection and editing, and shell-based build and test execution.
@@ -26,6 +26,8 @@ Codex capabilities used here include browser inspection of the event and form, r
 ## Live routing verification
 
 The production web export ran on the same local origin as the Express API, backed by Valhalla 3.5.1 and the Northern California routing graph. The Ferry Building to Fort Mason route calculated at 2.883 miles and 517.546 seconds with the 30 mph scooter profile, flatter streets preferred, and highway avoidance enabled. The browser displayed the route line, seven directions, and an elevation profile derived from 156 samples. Public HTTPS verification is pending.
+
+The India contest build packages Mumbai OpenStreetMap data from BBBike with the web planner and API in one 421 MB image. A local cold-start check capped Docker at 0.1 vCPU and 512 MB RAM with swap disabled. The Gateway of India to Chhatrapati Shivaji Maharaj Terminus ride returned 13 directions and 95 elevation samples, with peak container memory of 172 MB and no out-of-memory events. The Mumbai planner displays metric units.
 
 ## Submission links and evidence still to verify
 
