@@ -12,6 +12,11 @@ interface Coordinate {
   lon: number;
 }
 
+function isCoordinate(point: Coordinate | undefined): point is Coordinate {
+  return point != null && Number.isFinite(point.lat) && Number.isFinite(point.lon)
+    && Math.abs(point.lat) <= 90 && Math.abs(point.lon) <= 180;
+}
+
 interface RouteRequestBody {
   origin: Coordinate;
   destination: Coordinate;
@@ -22,10 +27,15 @@ interface RouteRequestBody {
 
 router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Response) => {
   try {
-    const { origin, destination, maxSpeedMph, avoidHills, avoidHighways } = req.body;
+    const { origin, destination, maxSpeedMph, avoidHills, avoidHighways } = req.body ?? {};
 
-    if (!origin?.lat || !origin?.lon || !destination?.lat || !destination?.lon) {
-      return res.status(400).json({ error: 'Origin and destination coordinates are required.' });
+    if (!isCoordinate(origin) || !isCoordinate(destination)) {
+      return res.status(400).json({ error: 'Valid origin and destination coordinates are required.' });
+    }
+    if ((maxSpeedMph != null && (!Number.isFinite(maxSpeedMph) || maxSpeedMph <= 0))
+      || (avoidHills != null && typeof avoidHills !== 'boolean')
+      || (avoidHighways != null && typeof avoidHighways !== 'boolean')) {
+      return res.status(400).json({ error: 'Enter a positive scooter speed and valid routing preferences.' });
     }
 
     const options: ScooterProfileOptions = {
@@ -45,7 +55,7 @@ router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Re
       elevation_interval: 30,
     };
 
-    const valhallaResponse = await axios.post(`${VALHALLA_BASE_URL}/route`, payload);
+    const valhallaResponse = await axios.post(`${VALHALLA_BASE_URL}/route`, payload, { timeout: 10000 });
     const trip = valhallaResponse.data.trip;
     const leg = trip.legs[0];
     const elevations: number[] = leg.elevation ?? [];
@@ -69,10 +79,16 @@ router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Re
         type: m.type,
       })),
     });
-  } catch (error: any) {
-    const status = error.response?.status || 500;
-    const message = error.response?.data?.error || error.message || 'Internal Server Error';
-    return res.status(status).json({ error: message });
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      const detail = error.response?.data?.error;
+      if (status && status >= 400 && status < 500 && typeof detail === 'string') {
+        return res.status(status).json({ error: detail });
+      }
+      return res.status(503).json({ error: 'The routing engine is temporarily unavailable.' });
+    }
+    return res.status(502).json({ error: 'The routing engine returned an unreadable route.' });
   }
 });
 

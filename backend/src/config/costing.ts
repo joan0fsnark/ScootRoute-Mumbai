@@ -1,7 +1,7 @@
 export interface ScooterProfileOptions {
   maxSpeedMph?: number;     // e.g. 30 mph for 50cc scooters
   avoidHills?: boolean;     // Penalizes steep incline grades
-  avoidHighways?: boolean;  // Strict exclusion of motorways and freeways
+  avoidHighways?: boolean;
 }
 
 export function buildValhallaCosting(options: ScooterProfileOptions) {
@@ -11,22 +11,18 @@ export function buildValhallaCosting(options: ScooterProfileOptions) {
     avoidHighways = true,
   } = options;
 
-  const topSpeedKmh = Math.round(maxSpeedMph * 1.60934);
+  const topSpeedKmh = Math.max(20, Math.min(120, Math.round(maxSpeedMph * 1.60934)));
 
   return {
-    costing: 'motorcycle',
+    costing: 'motor_scooter',
     costing_options: {
-      motorcycle: {
+      motor_scooter: {
         top_speed: topSpeedKmh,
-        use_highways: avoidHighways ? 0.0 : 0.5,
+        exclude_highways: avoidHighways,
         use_primary: 0.3, // Allow primary connections if needed
         use_hills: avoidHills ? 0.1 : 0.5,
-        use_tolls: 0.0,
-        include_elevation: true,
       },
     },
-    directions_options: {
-      units: 'miles',
-    },
+    units: 'miles',
   };
 }

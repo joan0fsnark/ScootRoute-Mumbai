@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8').replaceAll('<!-- -->', '');
+assert.match(html, /Find my route/);
+assert.match(html, /Sample route/);
+const isMumbai = process.env.EXPO_PUBLIC_SCOOTROUTE_DEMO === 'mumbai';
+assert.ok(html.includes(isMumbai ? 'Gateway of India' : 'Ferry Building'));
+for (const speed of [20, 25, 30, 35, 40, 45, 50]) {
+  const label = isMumbai ? `${Math.round(speed * 1.609344)} km/h` : `${speed} mph`;
+  assert.match(html, new RegExp(`<option[^>]*value="${speed}"[^>]*>${label}</option>`));
+}
+assert.match(html, /href="\/planner\.css"/);
+assert.match(readFileSync(new URL('../dist/planner.css', import.meta.url), 'utf8'), /\.sr-workspace/);
+console.log('Static export contains the ScootRoute planner, sample, and stylesheet.');
