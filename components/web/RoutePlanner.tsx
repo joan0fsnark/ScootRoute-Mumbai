@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 
 import { fetchScooterRoute, searchAddresses } from '@/services/routing';
 import type { AddressMatch, LatLng, RouteResult } from '@/services/routing';
@@ -20,6 +20,7 @@ const displaySpeed = (speed: string) => String(Math.round(Number(speed) * distan
 const endpoints = ['Start', 'Destination'] as const;
 type Endpoint = typeof endpoints[number];
 type Endpoints<T> = Record<Endpoint, T>;
+const addressListId = (endpoint: Endpoint) => `sr-address-options-${endpoint.toLowerCase()}`;
 
 export default function RoutePlanner() {
   const [start, setStart] = useState(places[0].name);
@@ -27,6 +28,8 @@ export default function RoutePlanner() {
   const [selected, setSelected] = useState<Partial<Endpoints<AddressMatch>>>({});
   const [matches, setMatches] = useState<Partial<Endpoints<AddressMatch[]>>>({});
   const [editing, setEditing] = useState<Endpoint | null>(null);
+  const [highlighted, setHighlighted] = useState<{ endpoint: Endpoint; index: number } | null>(null);
+  const [suggestionStatus, setSuggestionStatus] = useState<'loading' | 'unavailable' | null>(null);
   const [speed, setSpeed] = useState('30');
   const [hills, setHills] = useState(true);
   const [highways, setHighways] = useState(true);
@@ -50,15 +53,17 @@ export default function RoutePlanner() {
     if (!editing || searchText.length < 3) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
+      setSuggestionStatus('loading');
       try {
         const suggestions = await searchAddresses(searchText, searchCountry, controller.signal);
         if (!controller.signal.aborted) {
           setMatches(current => ({ ...current, [editing]: suggestions }));
+          setSuggestionStatus(null);
         }
       } catch {
-        // The form still lets riders retry the lookup or place a pin.
+        if (!controller.signal.aborted) setSuggestionStatus('unavailable');
       }
-    }, 650);
+    }, 400);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -74,6 +79,8 @@ export default function RoutePlanner() {
 
   function updateEndpoint(endpoint: Endpoint, value: string, match?: AddressMatch) {
     setEditing(null);
+    setHighlighted(null);
+    setSuggestionStatus(null);
     if (endpoint === 'Start') {
       locationRequest.current++;
       setLocating(false);
@@ -82,6 +89,39 @@ export default function RoutePlanner() {
     setSelected(current => ({ ...current, [endpoint]: match }));
     setMatches(current => ({ ...current, [endpoint]: undefined }));
     clearRoute();
+  }
+
+  function handleSuggestionKey(event: KeyboardEvent<HTMLInputElement>, endpoint: Endpoint) {
+    if (event.nativeEvent.isComposing) return;
+    const options = matches[endpoint] ?? [];
+    const index = highlighted?.endpoint === endpoint ? highlighted.index : -1;
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp': {
+        if (!options.length) return;
+        event.preventDefault();
+        const next = event.key === 'ArrowDown'
+          ? (index + 1) % options.length
+          : (index < 0 ? options.length - 1 : (index + options.length - 1) % options.length);
+        setHighlighted({ endpoint, index: next });
+        document.getElementById(`${addressListId(endpoint)}-${next}`)?.scrollIntoView({ block: 'nearest' });
+        break;
+      }
+      case 'Enter':
+        if (options[index]) {
+          event.preventDefault();
+          updateEndpoint(endpoint, options[index].label, options[index]);
+        }
+        break;
+      case 'Escape':
+        if (editing !== endpoint && !options.length) return;
+        event.preventDefault();
+        setEditing(null);
+        setHighlighted(null);
+        setSuggestionStatus(null);
+        setMatches(current => ({ ...current, [endpoint]: undefined }));
+        break;
+    }
   }
 
   function locate() {
@@ -105,6 +145,8 @@ export default function RoutePlanner() {
   async function calculate(event: FormEvent) {
     event.preventDefault();
     setEditing(null);
+    setHighlighted(null);
+    setSuggestionStatus(null);
     if (!start.trim() || !end.trim()) {
       setError('Enter a start and destination.');
       return;
@@ -189,29 +231,48 @@ export default function RoutePlanner() {
         <h1>Plan a ride</h1>
         {isMumbai && <p className="sr-coverage">Search across India. Live routes are available in the Mumbai area.</p>}
         <form onSubmit={calculate}>
-          <datalist id="sr-places">{places.map(place => <option key={place.name} value={place.name} />)}</datalist>
           <div className="sr-endpoints">
-            {endpoints.map((endpoint, index) => <div key={endpoint}>
-              <div className="sr-field">
-                <span className={`sr-letter sr-letter-${index}`} aria-hidden="true">{index ? 'B' : 'A'}</span>
-                <label>{endpoint}
-                  <input list="sr-places" value={index ? end : start} autoComplete="off"
-                    dir="auto" maxLength={150} placeholder="Address, place, or coordinates"
-                    onChange={event => {
-                      updateEndpoint(endpoint, event.target.value);
-                      setEditing(endpoint);
-                    }} />
-                </label>
-                <button type="button" aria-pressed={picking === endpoint}
-                  aria-label={`Pick ${endpoint.toLowerCase()} on map`}
-                  onClick={() => setPicking(current => current === endpoint ? null : endpoint)}>Pin</button>
-              </div>
-              {!!matches[endpoint]?.length && <div className="sr-address-matches" role="group" aria-label={`${endpoint} address matches`}>
-                <span>Choose {index ? 'a destination' : 'a start address'}</span>
-                {matches[endpoint]?.map(match => <button type="button" key={`${match.label}:${match.latitude}:${match.longitude}`}
-                  onClick={() => updateEndpoint(endpoint, match.label, match)}>{match.label}</button>)}
-              </div>}
-            </div>)}
+            {endpoints.map((endpoint, index) => {
+              const results = matches[endpoint];
+              const expanded = Boolean(results?.length);
+              const listId = addressListId(endpoint);
+              const active = highlighted?.endpoint === endpoint ? highlighted.index : -1;
+              const status = editing === endpoint && (suggestionStatus === 'loading'
+                ? 'Finding places…'
+                : suggestionStatus === 'unavailable' ? 'Suggestions are unavailable. Try again or use a map pin.'
+                : results?.length === 0 ? 'No places found. Try adding a city or PIN code.' : '');
+              return <div key={endpoint}>
+                <div className="sr-field">
+                  <span className={`sr-letter sr-letter-${index}`} aria-hidden="true">{index ? 'B' : 'A'}</span>
+                  <label>{endpoint}
+                    <input id={`sr-address-input-${index}`} role="combobox" aria-autocomplete="list" aria-expanded={expanded}
+                      aria-controls={expanded ? listId : undefined}
+                      aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
+                      value={index ? end : start} autoComplete="off"
+                      dir="auto" maxLength={150} placeholder="Address, place, or coordinates"
+                      onKeyDown={event => handleSuggestionKey(event, endpoint)}
+                      onChange={event => {
+                        updateEndpoint(endpoint, event.target.value);
+                        setEditing(endpoint);
+                      }} />
+                  </label>
+                  <button type="button" aria-pressed={picking === endpoint}
+                    aria-label={`Pick ${endpoint.toLowerCase()} on map`}
+                    onClick={() => setPicking(current => current === endpoint ? null : endpoint)}>Pin</button>
+                </div>
+                {expanded && <div id={listId} className="sr-address-matches" role="listbox" aria-label={`${endpoint} suggestions`}>
+                  {results?.map((match, matchIndex) => <button type="button" role="option" tabIndex={-1}
+                    id={`${listId}-${matchIndex}`} aria-selected={active === matchIndex}
+                    key={`${match.label}:${match.latitude}:${match.longitude}`}
+                    onMouseDown={event => event.preventDefault()}
+                    onClick={() => {
+                      updateEndpoint(endpoint, match.label, match);
+                      document.getElementById(`sr-address-input-${index}`)?.focus();
+                    }}>{match.label}</button>)}
+                </div>}
+                {status && <p className="sr-suggestion-status" role="status">{status}</p>}
+              </div>;
+            })}
           </div>
           <div className="sr-endpoint-actions">
             <button className="sr-locate" type="button" onClick={locate} disabled={locating}>

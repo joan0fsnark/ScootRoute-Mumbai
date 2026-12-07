@@ -62,7 +62,7 @@ router.post('/', async (req, res) => {
         properties.name, streetAddress, properties.locality, properties.district,
         locality, properties.state, properties.postcode,
       ].filter(Boolean))].join(', ');
-      if (label && !matches.some(match => match.label === label)) {
+      if (label && !matches.some(match => match.label.toLowerCase() === label.toLowerCase())) {
         matches.push({ label, latitude, longitude });
       }
     }
