@@ -61,6 +61,10 @@ export async function fetchScooterRoute(
   }, { timeout: Platform.OS === 'web' ? 45_000 : 15_000 });
 
   const { summary, shape, maneuvers, elevationProfile } = response.data;
+  if (!Array.isArray(maneuvers) || maneuvers.some(step =>
+    !step || typeof step.instruction !== 'string' || !Number.isFinite(step.distanceMiles))) {
+    throw new Error('Invalid route maneuvers');
+  }
 
   // Valhalla returns a polyline with 6-digit precision
   const decodedPoints = polyline.decode(shape, 6);

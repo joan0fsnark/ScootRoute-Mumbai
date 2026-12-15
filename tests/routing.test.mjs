@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { AxiosError } from 'axios';
 import { routingErrorMessage } from '../components/web/routing-error.ts';
 import { buildValhallaCosting } from '../backend/src/config/costing.ts';
-import { parsePoint } from '../components/web/point-input.ts';
+import { hasOutOfRangeCoordinates, parsePoint } from '../components/web/point-input.ts';
 import { isInMumbaiRoutingArea, places, sample } from '../components/web/demo.ts';
 import { localVoiceInstruction, localVoiceLanguages } from '../components/web/voice-instructions.ts';
 
@@ -26,6 +26,15 @@ test('place names and coordinates resolve without a service', () => {
   assert.deepEqual(parsePoint('37.780, -122.420', places), { latitude: 37.78, longitude: -122.42 });
   for (const invalid of ['', 'San Francisco', '90, 120', '40, -181', '1, 2, 3']) {
     assert.equal(parsePoint(invalid, places), null, invalid);
+  }
+});
+
+test('out-of-range coordinates are distinguishable from addresses', () => {
+  for (const value of [' 91, 181 ', '-85.01, 0', '40, -181']) {
+    assert.equal(hasOutOfRangeCoordinates(value), true, value);
+  }
+  for (const value of ['85, -180', '19.076, 72.878', 'Mumbai, India', '42, Main Street']) {
+    assert.equal(hasOutOfRangeCoordinates(value), false, value);
   }
 });
 

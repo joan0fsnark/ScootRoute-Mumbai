@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { CSSProperties, FormEvent, KeyboardEvent, PointerEvent } from 'react';
 
 import { fetchScooterRoute, searchAddresses } from '@/services/routing';
 import type { AddressMatch, LatLng, RouteResult } from '@/services/routing';
 
 import { demoCity, isInMumbaiRoutingArea, isMumbai, places, sample } from './demo';
 import RideMap from './RideMap';
-import { parsePoint } from './point-input';
+import { hasOutOfRangeCoordinates, parsePoint } from './point-input';
 import { routingErrorMessage } from './routing-error';
 import VoiceDirections from './VoiceDirections';
 import type { VoiceLanguage } from './VoiceDirections';
@@ -46,6 +46,9 @@ export default function RoutePlanner() {
   const [error, setError] = useState('');
   const [details, setDetails] = useState<'elevation' | 'directions'>('elevation');
   const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const [detailsSize, setDetailsSize] = useState<{ width: number; height: number }>();
+  const detailsPanel = useRef<HTMLElement>(null);
+  const resizeStart = useRef<{ x: number; y: number; width: number; height: number; narrow: boolean } | null>(null);
   const [plannerExpanded, setPlannerExpanded] = useState(true);
   const [mapHintHidden, setMapHintHidden] = useState(false);
   const [rememberMapHint, setRememberMapHint] = useState(false);
@@ -95,7 +98,7 @@ export default function RoutePlanner() {
   }, []);
 
   useEffect(() => {
-    if (!editing || searchText.length < 2) return;
+    if (!editing || searchText.length < 2 || hasOutOfRangeCoordinates(searchText)) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setSuggestionStatus('loading');
@@ -207,6 +210,10 @@ export default function RoutePlanner() {
       return;
     }
     clearRoute();
+    if ((!origin && hasOutOfRangeCoordinates(start)) || (!destination && hasOutOfRangeCoordinates(end))) {
+      setError('Enter coordinates with latitude between −85 and 85 and longitude between −180 and 180.');
+      return;
+    }
     const id = request.current;
     setBusy(true);
     let lookingUpAddresses = !origin || !destination;
@@ -288,6 +295,54 @@ export default function RoutePlanner() {
   const low = Math.min(...elevation), high = Math.max(...elevation);
   const profile = elevation.map((value, index) =>
     `${index / Math.max(1, elevation.length - 1) * 700},${66 - (value - low) / Math.max(1, high - low) * 52}`).join(' ');
+
+  function startDetailsResize(event: PointerEvent<HTMLButtonElement>) {
+    if (!event.isPrimary || event.button !== 0 || !detailsPanel.current) return;
+    const { width, height } = detailsPanel.current.getBoundingClientRect();
+    resizeStart.current = {
+      x: event.clientX, y: event.clientY, width, height,
+      narrow: window.matchMedia('(max-width: 760px)').matches,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function resizeDetails(event: PointerEvent<HTMLButtonElement>) {
+    const start = resizeStart.current;
+    if (!start || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    setDetailsSize({
+      width: start.width + start.x - event.clientX,
+      height: start.height + (event.clientY - start.y) * (start.narrow ? 1 : -1),
+    });
+    setDetailsExpanded(true);
+  }
+
+  function resizeDetailsWithKeys(event: KeyboardEvent<HTMLButtonElement>) {
+    if (!detailsPanel.current) return;
+    const { width, height } = detailsPanel.current.getBoundingClientRect();
+    const narrow = window.matchMedia('(max-width: 760px)').matches;
+    const step = event.shiftKey ? 80 : 24;
+    const verticalStep = narrow ? -step : step;
+    switch (event.key) {
+      case 'ArrowLeft':
+        if (narrow) return;
+        setDetailsSize({ width: width + step, height });
+        break;
+      case 'ArrowRight':
+        if (narrow) return;
+        setDetailsSize({ width: width - step, height });
+        break;
+      case 'ArrowUp':
+        setDetailsSize({ width, height: height + verticalStep });
+        break;
+      case 'ArrowDown':
+        setDetailsSize({ width, height: height - verticalStep });
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setDetailsExpanded(true);
+  }
 
   return <main className={`sr-shell${plannerExpanded ? '' : ' sr-planner-collapsed'}`}>
     <header className="sr-header">
@@ -413,7 +468,15 @@ export default function RoutePlanner() {
             </div>}
           </div>}
         </div>
-        {route && <section className={`sr-ride${detailsExpanded ? ' sr-ride-expanded' : ''}`} aria-label="Route details">
+        {route && <section ref={detailsPanel} className={`sr-ride${detailsExpanded ? ' sr-ride-expanded' : ''}`}
+          style={detailsExpanded && detailsSize ? {
+            '--ride-width': `${detailsSize.width}px`, '--ride-height': `${detailsSize.height}px`,
+          } as CSSProperties : undefined}
+          aria-label="Route details">
+          <button className="sr-ride-resize" type="button" aria-label="Resize route details using the arrow keys"
+            title="Drag or use the arrow keys to resize" onPointerDown={startDetailsResize}
+            onPointerMove={resizeDetails} onLostPointerCapture={() => { resizeStart.current = null; }}
+            onKeyDown={resizeDetailsWithKeys} />
           <div className="sr-ride-header">
             <div className="sr-metric"><strong>{Math.max(1, Math.round(route.durationSeconds / 60))}</strong> min</div>
             <div className="sr-metric"><strong>{(route.distanceMiles * distanceFactor).toFixed(1)}</strong> {distanceUnit}</div>
