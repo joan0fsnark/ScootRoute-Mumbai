@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LatLng } from '@/services/routing';
-import { defaultMapCenter } from './demo';
+import { defaultMapCenter, isMumbai } from './demo';
 
 const tileSize = 256;
+const defaultZoom = isMumbai ? 12 : 13;
 const world = (zoom: number) => tileSize * 2 ** zoom;
 const project = ({ latitude, longitude }: LatLng, zoom: number) => {
   const sin = Math.sin(Math.max(-85.05, Math.min(85.05, latitude)) * Math.PI / 180);
@@ -23,6 +24,7 @@ type Props = {
   fitView: boolean;
   centerOn: LatLng | null;
   onLocate: () => void;
+  onInteract: () => void;
   locating: boolean;
   locationButtonDisabled: boolean;
   locationError: string;
@@ -30,12 +32,15 @@ type Props = {
 
 export default function RideMap({
   origin, destination, coordinates, onPick, onRemove, fitView, centerOn,
-  onLocate, locating, locationButtonDisabled, locationError,
+  onLocate, onInteract, locating, locationButtonDisabled, locationError,
 }: Props) {
   const map = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
   const [size, setSize] = useState([0, 0]);
-  const [view, setView] = useState({ zoom: 13, x: 0, y: 0 });
+  const [view, setView] = useState(() => {
+    const [x, y] = project(defaultMapCenter, defaultZoom);
+    return { zoom: defaultZoom, x, y };
+  });
   const [width, height] = size;
 
   useEffect(() => {
@@ -50,6 +55,12 @@ export default function RideMap({
   useEffect(() => {
     if (!fitView || !width || !height) return;
     const points = coordinates?.length ? coordinates : [origin, destination].filter(p => p !== null);
+    if (!points.length && isMumbai) {
+      const zoom = defaultZoom;
+      const [x, y] = project(defaultMapCenter, zoom);
+      setView({ zoom, x, y });
+      return;
+    }
     const bounds = (points.length ? points : [defaultMapCenter])
       .map(point => project(point, 0));
     const xs = bounds.map(([x]) => x);
@@ -99,6 +110,7 @@ export default function RideMap({
     }
   }
   function zoomBy(change: number) {
+    onInteract();
     setView(current => {
       const zoom = Math.max(3, Math.min(19, current.zoom + change));
       const scale = 2 ** (zoom - current.zoom);
@@ -111,6 +123,7 @@ export default function RideMap({
     <div ref={map} className="sr-map-surface"
       onPointerDown={event => {
         if (event.button !== 0) return;
+        onInteract();
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = { x: event.clientX, y: event.clientY, left: view.x, top: view.y, moved: false };
       }}
@@ -153,7 +166,12 @@ export default function RideMap({
       <button aria-label="Zoom out" onClick={() => zoomBy(-1)}>−</button>
       <button type="button" aria-label={locating ? 'Finding your location' : 'Center map on my location'}
         title="Center map on my location" disabled={locationButtonDisabled} onClick={onLocate}>
-        <span aria-hidden="true">⌖</span>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" strokeWidth="2" style={{ verticalAlign: 'middle' }}>
+          <circle cx="12" cy="12" r="7" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+          <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+        </svg>
       </button>
       {locationError && <p className="sr-map-location-error" role="alert">{locationError}</p>}
     </div>

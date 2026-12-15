@@ -57,7 +57,7 @@ export const demoCity = isMumbai ? 'Mumbai' : 'San Francisco';
 export const places = isMumbai ? mumbaiPlaces : sanFranciscoPlaces;
 export const sample = isMumbai ? mumbaiSample : sanFranciscoSample;
 export const defaultMapCenter = isMumbai
-  ? { latitude: 25.20485, longitude: 55.27078 }
+  ? { latitude: 19.076, longitude: 72.8777 }
   : sanFranciscoPlaces[0].point;
 
 export function isInMumbaiRoutingArea({ latitude, longitude }: LatLng): boolean {

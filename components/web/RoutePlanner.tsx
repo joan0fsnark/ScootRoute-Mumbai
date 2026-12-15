@@ -8,6 +8,8 @@ import { demoCity, isInMumbaiRoutingArea, isMumbai, places, sample } from './dem
 import RideMap from './RideMap';
 import { parsePoint } from './point-input';
 import { routingErrorMessage } from './routing-error';
+import VoiceDirections from './VoiceDirections';
+import type { VoiceLanguage } from './VoiceDirections';
 
 const options = ['20', '25', '30', '35', '40', '45', '50'];
 const distanceFactor = isMumbai ? 1.609344 : 1;
@@ -18,6 +20,7 @@ const elevationFactor = isMumbai ? 1 : 1 / 0.3048;
 const elevationUnit = isMumbai ? 'm' : 'ft';
 const displaySpeed = (speed: string) => String(Math.round(Number(speed) * distanceFactor));
 const endpoints = ['Start', 'Destination'] as const;
+const mapHintPreference = 'scootroute.hideMapHint';
 type Endpoint = typeof endpoints[number];
 type Endpoints<T> = Record<Endpoint, T>;
 const addressListId = (endpoint: Endpoint) => `sr-address-options-${endpoint.toLowerCase()}`;
@@ -42,8 +45,15 @@ export default function RoutePlanner() {
   const [mapLocationError, setMapLocationError] = useState('');
   const [error, setError] = useState('');
   const [details, setDetails] = useState<'elevation' | 'directions'>('elevation');
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const [plannerExpanded, setPlannerExpanded] = useState(true);
+  const [mapHintHidden, setMapHintHidden] = useState(false);
+  const [rememberMapHint, setRememberMapHint] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [voiceLanguage, setVoiceLanguage] = useState<VoiceLanguage>('english');
   const request = useRef(0);
   const locationRequest = useRef(0);
+  const mapInteracted = useRef(false);
   const parsedStart = useMemo(() => parsePoint(start, places), [start]);
   const parsedEnd = useMemo(() => parsePoint(end, places), [end]);
   const origin = selected.Start ?? parsedStart;
@@ -53,7 +63,39 @@ export default function RoutePlanner() {
     : editing === 'Destination' && !destination ? end.trim() : '';
 
   useEffect(() => {
-    if (!editing || searchText.length < 3) return;
+    try {
+      setMapHintHidden(window.localStorage.getItem(mapHintPreference) === 'true');
+    } catch {
+      // Storage can be blocked. Dismissing the hint still works for this visit.
+    }
+  }, []);
+
+  function dismissMapHint() {
+    setMapHintHidden(true);
+    if (rememberMapHint) {
+      try {
+        window.localStorage.setItem(mapHintPreference, 'true');
+      } catch {
+        // Keep the hint hidden for this visit even if persistence fails.
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (!isMumbai || !navigator.geolocation) return;
+    let active = true;
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (!active || mapInteracted.current) return;
+      setFitMap(false);
+      setMapCenter({ latitude: coords.latitude, longitude: coords.longitude });
+    }, () => {
+      // Keep the initial Mumbai view when location is declined or unavailable.
+    }, { timeout: 10000 });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!editing || searchText.length < 2) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setSuggestionStatus('loading');
@@ -66,7 +108,7 @@ export default function RoutePlanner() {
       } catch {
         if (!controller.signal.aborted) setSuggestionStatus('unavailable');
       }
-    }, 400);
+    }, 180);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -81,6 +123,7 @@ export default function RoutePlanner() {
   }
 
   function updateEndpoint(endpoint: Endpoint, value: string, match?: AddressMatch) {
+    mapInteracted.current = true;
     setFitMap(true);
     setEditing(null);
     setHighlighted(null);
@@ -129,6 +172,7 @@ export default function RoutePlanner() {
   }
 
   function locate(target: 'start' | 'map') {
+    mapInteracted.current = true;
     const showError = target === 'map' ? setMapLocationError : setError;
     if (!navigator.geolocation) {
       showError('Location is unavailable in this browser.');
@@ -187,9 +231,13 @@ export default function RoutePlanner() {
         setSelected(current => ({ ...current, Destination: endMatches[0] }));
       }
       if (!from || !to) {
-        if (startMatches?.length === 0 || endMatches?.length === 0) {
-          setError('No match for one or both addresses. Try adding a neighbourhood or postcode, or use a map pin.');
-        }
+        const missing = startMatches?.length === 0 || endMatches?.length === 0;
+        const ambiguous = (startMatches?.length ?? 0) > 1 || (endMatches?.length ?? 0) > 1;
+        const guidance = [
+          missing ? 'For an address with no matches, add a neighbourhood or postcode, or use a map pin.' : '',
+          ambiguous ? 'Choose a place from each list of matches, then select Find my route again.' : '',
+        ].filter(Boolean);
+        setError(guidance.join(' '));
         return;
       }
       if (from.latitude === to.latitude && from.longitude === to.longitude) {
@@ -241,16 +289,23 @@ export default function RoutePlanner() {
   const profile = elevation.map((value, index) =>
     `${index / Math.max(1, elevation.length - 1) * 700},${66 - (value - low) / Math.max(1, high - low) * 52}`).join(' ');
 
-  return <main className="sr-shell">
+  return <main className={`sr-shell${plannerExpanded ? '' : ' sr-planner-collapsed'}`}>
     <header className="sr-header">
       <img className="sr-brand" src="/scootroute-wordmark.png" alt="ScootRoute" />
-      <button type="button" className="sr-example" onClick={loadSample}>Explore {isMumbai ? 'Mumbai' : 'SF'} example</button>
+      {!isMumbai && <button type="button" className="sr-example" onClick={loadSample}>Explore SF example</button>}
     </header>
     <div className="sr-workspace">
       <aside className="sr-planner">
-        <h1>Plan a ride</h1>
-        {isMumbai && <p className="sr-coverage">Search across India. Live routing covers Mumbai metro.</p>}
-        <form onSubmit={calculate}>
+        <div className="sr-planner-header">
+          <h1>Plan a ride</h1>
+          <button className="sr-planner-toggle" type="button" aria-expanded={plannerExpanded}
+            aria-label={plannerExpanded ? 'Collapse ride planner' : 'Open ride planner'}
+            aria-controls="sr-planner-form" onClick={() => setPlannerExpanded(value => !value)}>
+            <span aria-hidden="true">{plannerExpanded ? '×' : '+'}</span>
+          </button>
+        </div>
+        <form id="sr-planner-form" hidden={!plannerExpanded} onSubmit={calculate}>
+          {isMumbai && <p className="sr-coverage">Search across India. Live routing covers Mumbai metro.</p>}
           <div className="sr-endpoint-group">
             <div className="sr-endpoints">
               {endpoints.map((endpoint, index) => {
@@ -272,10 +327,8 @@ export default function RoutePlanner() {
                         aria-controls={expanded ? listId : undefined}
                         aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
                         value={value} autoComplete="off"
-                        dir="auto" maxLength={150} placeholder="Address or place"
-                        onClick={() => {
-                          if (value) updateEndpoint(endpoint, '');
-                        }}
+                        dir="auto" maxLength={150} placeholder={editing === endpoint ? '' : 'Address or place'}
+                        onFocus={() => setEditing(endpoint)}
                         onKeyDown={event => handleSuggestionKey(event, endpoint)}
                         onChange={event => {
                           updateEndpoint(endpoint, event.target.value);
@@ -342,6 +395,7 @@ export default function RoutePlanner() {
         <div className="sr-map-wrap">
           <RideMap origin={origin} destination={destination} coordinates={route?.coordinates}
             fitView={fitMap} centerOn={mapCenter} onLocate={() => locate('map')} locating={locating === 'map'}
+            onInteract={() => { mapInteracted.current = true; }}
             locationButtonDisabled={locating !== null} locationError={mapLocationError} onPick={point => {
               updateEndpoint(nextPin, `${point.latitude.toFixed(5)}, ${point.longitude.toFixed(5)}`);
               setFitMap(false);
@@ -349,12 +403,17 @@ export default function RoutePlanner() {
               updateEndpoint(endpoint, '');
               setFitMap(false);
             }} />
-          <div className="sr-map-label" role="status">
-            {route && isSample && <div>{demoCity} · Sample route</div>}
-            <div>{origin && destination ? 'Tap map to move destination' : `Tap map to set ${nextPin.toLowerCase()}`}. Tap a pin to remove it.</div>
-          </div>
+          {(!mapHintHidden || (route && isSample)) && <div className="sr-map-notices">
+            {route && isSample && <div className="sr-map-label" role="status">{demoCity} · Sample route</div>}
+            {!mapHintHidden && <div className="sr-map-label sr-map-hint">
+              <div role="status">{origin && destination ? 'Tap map to move destination' : `Tap map to set ${nextPin.toLowerCase()}`}. Tap a pin to remove it.</div>
+              <label><input type="checkbox" checked={rememberMapHint}
+                onChange={event => setRememberMapHint(event.target.checked)} /> Remember my decision</label>
+              <button type="button" aria-label="Dismiss map hint" onClick={dismissMapHint}>×</button>
+            </div>}
+          </div>}
         </div>
-        {route && <section className="sr-ride" aria-label="Route details">
+        {route && <section className={`sr-ride${detailsExpanded ? ' sr-ride-expanded' : ''}`} aria-label="Route details">
           <div className="sr-ride-header">
             <div className="sr-metric"><strong>{Math.max(1, Math.round(route.durationSeconds / 60))}</strong> min</div>
             <div className="sr-metric"><strong>{(route.distanceMiles * distanceFactor).toFixed(1)}</strong> {distanceUnit}</div>
@@ -362,7 +421,12 @@ export default function RoutePlanner() {
               <button aria-pressed={details === 'elevation'} onClick={() => setDetails('elevation')}>Elevation</button>
               <button aria-pressed={details === 'directions'} onClick={() => setDetails('directions')}>Directions</button>
             </div>
+            <button className="sr-panel-toggle" type="button" aria-expanded={detailsExpanded}
+              aria-controls="sr-route-details-content" onClick={() => setDetailsExpanded(value => !value)}>
+              {detailsExpanded ? 'Collapse' : 'Expand'}
+            </button>
           </div>
+          <div id="sr-route-details-content">
           {details === 'elevation' ? elevation.length > 1 ? <div className="sr-profile">
             <div><span>{Math.round(high * elevationFactor)} {elevationUnit}</span><span>{Math.round(low * elevationFactor)} {elevationUnit}</span></div>
             <svg viewBox="0 0 700 70" preserveAspectRatio="none" role="img"
@@ -371,10 +435,15 @@ export default function RoutePlanner() {
               <polygon points={`0,70 ${profile} 700,70`} fill="url(#sr-fill)" />
               <polyline points={profile} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </svg>
-          </div> : <p>Elevation data is unavailable for this route.</p> :
+          </div> : <p>Elevation data is unavailable for this route.</p> : <>
+            <VoiceDirections maneuvers={route.maneuvers} mumbai={isMumbai}
+              enabled={voiceEnabled} onEnabledChange={setVoiceEnabled}
+              language={voiceLanguage} onLanguageChange={setVoiceLanguage} />
             <ol className="sr-directions">{route.maneuvers.map((step, index) =>
-              <li key={index}>{step.instruction} <span>{(step.distanceMiles * distanceFactor).toFixed(1)} {distanceUnit}</span></li>)}</ol>}
+              <li key={index}>{step.instruction} <span>{(step.distanceMiles * distanceFactor).toFixed(1)} {distanceUnit}</span></li>)}</ol>
+          </>}
           {isSample && <p className="sr-sample-note">Illustrative route and elevation. Use Find my route for live directions.</p>}
+          </div>
         </section>}
       </div>
     </div>

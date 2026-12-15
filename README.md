@@ -95,9 +95,13 @@ The script installs the web dependencies from the lockfile, verifies and exports
 
 To recheck after startup, run `node scripts/check-live-route.mjs https://scoot.pixelandwhisk.com` from a checkout with dependencies installed. Before submitting the URL, open it in a browser, calculate the Ferry Building to Fort Mason ride, and check the map and directions.
 
-### Mumbai contest demo on Koyeb Free
+### Mumbai contest demo on Render Free
 
-The combined image serves the planner, API, and prebuilt Mumbai metro routing graph on one origin. The map opens on Dubai until a route endpoint is set or the Mumbai example is loaded. The planner displays kilometres, km/h, and metres. The browser and native API contract still uses miles, seconds, and metres.
+The [live Mumbai planner](https://scootroute-mumbai.onrender.com/) uses the combined image with the bundled routing graph. Render can show a startup screen on the first visit after inactivity. Once the planner opens, enter **Gateway of India** as the start and **CSMT** as the destination. Select the **Bori Bunder** match if prompted, then select **Find my route**. Check that both pins and the route line appear, then open **Directions** to verify the turn-by-turn instructions.
+
+The combined image serves the planner and API on one origin. The map starts centered on Mumbai and recenters on the rider when browser location is available. The crosshair recenters the map without setting a start pin. The planner displays kilometres, km/h, and metres. The browser and native API contract still uses miles, seconds, and metres.
+
+Use **×** in the top-right corner of **Plan a ride** to collapse the planner and **+** to reopen it. After calculating a route, open **Directions** and turn on **Voice directions** to read the route aloud. Mumbai offers English, Marathi, Hindi, Urdu, and Gujarati. Playback in a local language requires a matching browser or device voice.
 
 ```bash
 mkdir -p "$PWD/backend/custom_files"
@@ -112,4 +116,28 @@ docker run --rm --memory 512000000 --memory-swap 512000000 --cpus 0.1 \
 
 Build the graph on a development computer. The script crops Geofabrik’s Western Zone OpenStreetMap extract to the same bounds the planner uses to check routing coverage. The build also packages elevation tiles and timezone data.
 
-Check Mumbai and cross-metro routes with `node scripts/check-live-route.mjs http://localhost:3001 --metro`. Push the tested image to a registry and create a Koyeb **Docker image** web service in Frankfurt using the **Free** instance type. Expose HTTP port **3000** at **/** and set the HTTP health check to **/health**. Valhalla stays on container loopback. Run the same live-route check against the Koyeb HTTPS URL and confirm the route in a browser before submitting.
+Check Mumbai and cross-metro routes with `node scripts/check-live-route.mjs http://localhost:3001 --metro`. The combined container listens on port **3000** and exposes **/health** for HTTP health checks. Valhalla stays on container loopback. Before submitting, run `node scripts/check-live-route.mjs https://scootroute-mumbai.onrender.com --metro` and confirm a route in the browser.
+
+#### Fetch Mumbai routing tiles from Cloudflare R2
+
+Create a Standard R2 bucket and connect a public HTTPS custom domain, such as `tiles.pixelandwhisk.com`. Use an R2 API token scoped to that bucket with the AWS CLI. Keep the token in your local AWS credentials. Valhalla uses anonymous reads from the public domain. The browser continues loading visible basemap images from OpenStreetMap.
+
+From the same shell used to build the Mumbai graph, upload the uncompressed routing tiles. Keep their paths and use a new prefix for each graph build.
+
+```bash
+tiles="$(mktemp -d)"
+tar -xf "$data/valhalla_tiles.tar" -C "$tiles"
+aws --endpoint-url "https://<account-id>.r2.cloudflarestorage.com" \
+  s3 sync "$tiles/" "s3://<bucket>/mumbai-v1/" --exclude '*' --include '*.gph'
+bash scripts/build-koyeb.sh "$data" scootroute-koyeb:mumbai-r2 --remote-tiles
+```
+
+Set `SCOOTROUTE_TILE_BASE_URL=https://tiles.pixelandwhisk.com/mumbai-v1` on the service. For a local cold-start check, pass the same setting to Docker:
+
+```bash
+docker run --rm --memory 512000000 --memory-swap 512000000 --cpus 0.1 \
+  -e SCOOTROUTE_TILE_BASE_URL=https://tiles.pixelandwhisk.com/mumbai-v1 \
+  -p 127.0.0.1:3001:3000 scootroute-koyeb:mumbai-r2
+```
+
+Run the metro smoke check against port 3001 and look for tile downloads in the container logs. The remote image ships the Mumbai elevation data alongside Express and fetches road graph tiles from R2 as needed. The coverage check stays set to Mumbai metro during the pilot. Before expanding coverage, measure the India tile set and elevation data, then test cold routes and memory use against the hosting limits.

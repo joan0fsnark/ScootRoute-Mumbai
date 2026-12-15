@@ -6,6 +6,7 @@ import type { ScooterProfileOptions } from '../config/costing.js';
 
 const router = Router();
 const VALHALLA_BASE_URL = process.env.VALHALLA_URL || 'http://localhost:8002';
+const VALHALLA_TIMEOUT_MS = process.env.SCOOTROUTE_REMOTE_TILES === '1' ? 40_000 : 10_000;
 
 interface Coordinate {
   lat: number;
@@ -55,7 +56,7 @@ router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Re
       elevation_interval: 30,
     };
 
-    const valhallaResponse = await axios.post(`${VALHALLA_BASE_URL}/route`, payload, { timeout: 10000 });
+    const valhallaResponse = await axios.post(`${VALHALLA_BASE_URL}/route`, payload, { timeout: VALHALLA_TIMEOUT_MS });
     const trip = valhallaResponse.data.trip;
     const leg = trip.legs[0];
     const elevations: number[] = leg.elevation ?? [];
@@ -77,6 +78,7 @@ router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Re
         distanceMiles: m.length,
         timeSeconds: m.time,
         type: m.type,
+        roundaboutExitCount: m.roundabout_exit_count,
       })),
     });
   } catch (error) {

@@ -4,5 +4,6 @@
 !package-lock.json
 !tsconfig.json
 !start-combined.sh
+!configure-remote-tiles.cjs
 !src/
 !src/**

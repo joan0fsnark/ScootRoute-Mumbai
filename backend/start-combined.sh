@@ -1,7 +1,15 @@
 #!/bin/bash
 set -euo pipefail
 
-valhalla_service /custom_files/valhalla.json 1 &
+config=/custom_files/valhalla.json
+if [[ "${SCOOTROUTE_REMOTE_TILES:-0}" == 1 ]]; then
+  mkdir -p /tmp/scootroute-tiles
+  remote_config=$(mktemp /tmp/scootroute-valhalla.XXXXXX)
+  node /app/configure-remote-tiles.cjs "$config" > "$remote_config"
+  config=$remote_config
+fi
+
+valhalla_service "$config" 1 &
 valhalla_pid=$!
 api_pid=
 

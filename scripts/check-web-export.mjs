@@ -3,12 +3,19 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8').replaceAll('<!-- -->', '');
 assert.match(html, /Find my route/);
+assert.match(html, /<button[^>]*aria-expanded="true"[^>]*aria-label="Collapse ride planner"[^>]*aria-controls="sr-planner-form"[^>]*><span[^>]*>×<\/span>/);
 assert.match(html, /Center map on my location/);
+assert.match(html, /Remember my decision/);
+assert.match(html, /aria-label="Dismiss map hint"/);
 assert.match(html, /Swap start and destination/);
 assert.match(html, /src="\/scootroute-wordmark\.png"/);
 assert.ok(readFileSync(new URL('../dist/scootroute-wordmark.png', import.meta.url)).length);
 const isMumbai = process.env.EXPO_PUBLIC_SCOOTROUTE_DEMO === 'mumbai';
-assert.ok(html.includes(isMumbai ? 'Explore Mumbai example' : 'Explore SF example'));
+if (isMumbai) {
+  assert.doesNotMatch(html, /Explore Mumbai example/);
+} else {
+  assert.match(html, /Explore SF example/);
+}
 for (const endpoint of [0, 1]) {
   const input = html.match(new RegExp(`<input[^>]*id="sr-address-input-${endpoint}"[^>]*>`))?.[0];
   assert.ok(input, 'The planner should render both address fields.');
@@ -28,4 +35,4 @@ if (process.env.EXPO_PUBLIC_ROUTING_API_ORIGIN === 'same-origin') {
   assert.doesNotMatch(bundle, /http:\/\/localhost:3000/,
     'The combined deployment must send route requests to its own origin.');
 }
-console.log('Static export contains the ScootRoute planner, empty endpoints, example button, and stylesheet.');
+console.log('Static export contains the ScootRoute planner, empty endpoints, and stylesheet.');

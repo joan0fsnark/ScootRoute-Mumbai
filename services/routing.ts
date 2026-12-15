@@ -40,6 +40,8 @@ export interface RouteResult {
   maneuvers: {
     instruction: string;
     streetNames?: string[];
+    type?: number;
+    roundaboutExitCount?: number;
     distanceMiles: number;
     timeSeconds: number;
   }[];
@@ -56,7 +58,7 @@ export async function fetchScooterRoute(
     maxSpeedMph: prefs.maxSpeedMph,
     avoidHills: prefs.avoidHills,
     avoidHighways: prefs.avoidHighways,
-  }, { timeout: 15000 });
+  }, { timeout: Platform.OS === 'web' ? 45_000 : 15_000 });
 
   const { summary, shape, maneuvers, elevationProfile } = response.data;
 

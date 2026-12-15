@@ -31,6 +31,10 @@ The India contest build packages Mumbai OpenStreetMap data from BBBike with the 
 
 The expanded graph uses a Mumbai metro crop of Geofabrik’s Western Zone OpenStreetMap extract. The local image measured 428 MB. Under a 0.1 vCPU and 512 MB RAM cap with swap disabled, the live-route check returned four rides with directions and elevation. Gateway of India to CSMT was 2.81 km, Thane to Nalasopara was 59.70 km, Kalyan to Badlapur was 15.72 km, and Vashi to Panvel was 24.59 km. Peak container memory was 76 MB during that run, with no out-of-memory events. The public Koyeb check is pending.
 
+In the cold R2 pilot, the sampled tile matched the local graph byte for byte. Gateway of India to CSMT completed in 6.8 seconds with 13 directions and 95 elevation samples. Thane to Nalasopara returned HTTP 503 while Valhalla was still processing near the backend's 40-second deadline. The remaining two routes were not reached. The contest deployment uses the bundled graph.
+
+The Mumbai contest build is live on [Render Free](https://scootroute-mumbai.onrender.com/) with the bundled graph. The public HTTPS metro check returned route geometry, directions, and elevation for all four rides. Response times were 1.0 seconds for Gateway of India to CSMT, 0.7 seconds for Thane to Nalasopara, 0.4 seconds for Kalyan to Badlapur, and 0.3 seconds for Vashi to Panvel. In Chrome, the Gateway of India to CSMT route showed both pins, the route line, turn-by-turn directions, and an elevation profile from 8 to 19 metres.
+
 ## Submission links and evidence still to verify
 
 - Public GitHub repository with this code, commit history, tests, and `AGENTS.md`.

@@ -2,7 +2,9 @@ import { Router } from 'express';
 import axios from 'axios';
 
 const router = Router();
-const photonUrl = process.env.SCOOTROUTE_PHOTON_URL || 'https://photon.komoot.io/api/';
+// The main public Photon instance blocks this service's cloud egress IP.
+// This community instance supports the same API and rate-limits requests.
+const photonUrl = process.env.SCOOTROUTE_PHOTON_URL || 'https://photon.jacosverksted.no/api/';
 const searchRegions = {
   IN: { lat: 19.076, lon: 72.878, zoom: 9 },
   US: { lat: 37.775, lon: -122.419, zoom: 9 },

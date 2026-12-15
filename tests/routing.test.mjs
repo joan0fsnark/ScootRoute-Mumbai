@@ -5,6 +5,21 @@ import { routingErrorMessage } from '../components/web/routing-error.ts';
 import { buildValhallaCosting } from '../backend/src/config/costing.ts';
 import { parsePoint } from '../components/web/point-input.ts';
 import { isInMumbaiRoutingArea, places, sample } from '../components/web/demo.ts';
+import { localVoiceInstruction, localVoiceLanguages } from '../components/web/voice-instructions.ts';
+
+test('spoken cues preserve turn direction, street names, and numbered exits in each Mumbai language', () => {
+  for (const language of Object.keys(localVoiceLanguages)) {
+    const step = { instruction: 'Turn right onto BEST Marg.', streetNames: ['BEST Marg'], type: 10 };
+    const right = localVoiceInstruction(step, language);
+    const left = localVoiceInstruction({ ...step, type: 15 }, language);
+    assert.match(right, /BEST Marg/);
+    assert.match(left, /BEST Marg/);
+    assert.notEqual(right, left);
+    assert.match(localVoiceInstruction({ type: 26, roundaboutExitCount: 3 }, language), /3/);
+    assert.equal(localVoiceInstruction({ type: 26 }, language), null);
+    assert.equal(localVoiceInstruction({ type: 999 }, language), null);
+  }
+});
 
 test('place names and coordinates resolve without a service', () => {
   assert.deepEqual(parsePoint(` ${places[0].name.toLowerCase()} `, places), places[0].point);

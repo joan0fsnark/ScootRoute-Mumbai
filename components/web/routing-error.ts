@@ -10,7 +10,7 @@ export function routingErrorMessage(error: unknown, speed: string, unit = 'mph')
   }
 
   if (!error.response) {
-    return 'Couldn’t reach the routing service. The example is still available.';
+    return 'Couldn’t reach the routing service. Try again shortly.';
   }
 
   const { status, data } = error.response;

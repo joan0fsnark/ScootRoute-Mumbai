@@ -22,8 +22,10 @@ async function request(path, options) {
 }
 
 async function checkRoute(label, origin, destination) {
+  const started = performance.now();
   const routeResponse = await request('/api/routes/calculate', {
     method: 'POST',
+    signal: AbortSignal.timeout(45_000),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       origin,
@@ -32,6 +34,9 @@ async function checkRoute(label, origin, destination) {
       avoidHills: true,
       avoidHighways: true,
     }),
+  }).catch(error => {
+    const seconds = ((performance.now() - started) / 1000).toFixed(1);
+    throw new Error(`${label} failed after ${seconds}s: ${error.cause?.message ?? error.message}`);
   });
   const { summary, shape, maneuvers, elevationProfile } = await routeResponse.json();
   assert(Number.isFinite(summary?.distanceMiles) && summary.distanceMiles > 0);
@@ -39,14 +44,15 @@ async function checkRoute(label, origin, destination) {
   assert(typeof shape === 'string' && polyline.decode(shape, 6).length > 1, 'Route geometry is missing.');
   assert(maneuvers?.length > 0 && maneuvers.every(step => step.instruction?.trim()), 'Directions are missing.');
   assert(elevationProfile?.length > 1 && elevationProfile.every(Number.isFinite), 'Elevation is missing.');
-  console.log(`${label} · ${(summary.distanceMiles * 1.609344).toFixed(2)} km · ${maneuvers.length} directions · ${elevationProfile.length} elevation samples`);
+  const seconds = ((performance.now() - started) / 1000).toFixed(1);
+  console.log(`${label} · ${(summary.distanceMiles * 1.609344).toFixed(2)} km · ${maneuvers.length} directions · ${elevationProfile.length} elevation samples · ${seconds}s response`);
 }
 
 async function check() {
   const homepage = await request('/');
   const html = await homepage.text();
   assert.match(html, /Find my route/, 'The home page should contain the planner.');
-  const mumbai = html.replaceAll('<!-- -->', '').includes('Explore Mumbai example');
+  const mumbai = html.includes('Search across India.');
   await request('/planner.css');
   console.log(`Checking ${origin.origin}`);
   if (!mumbai) {
