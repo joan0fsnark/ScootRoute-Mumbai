@@ -35,6 +35,28 @@ In the cold R2 pilot, the sampled tile matched the local graph byte for byte. Ga
 
 The Mumbai contest build is live on [Render Free](https://scootroute-mumbai.onrender.com/) with the bundled graph. The public HTTPS metro check returned route geometry, directions, and elevation for all four rides. Response times were 1.0 seconds for Gateway of India to CSMT, 0.7 seconds for Thane to Nalasopara, 0.4 seconds for Kalyan to Badlapur, and 0.3 seconds for Vashi to Panvel. In Chrome, the Gateway of India to CSMT route showed both pins, the route line, turn-by-turn directions, and an elevation profile from 8 to 19 metres.
 
+## December 19, 2026 · Public demo regression check (Pacific time)
+
+Inspected the GitHub `codex/mumbai-contest` branch at `8ee4a302eb9fc2a3e9a2c370810a11c997bc6715` and exercised the actual Render HTTPS planner in a cloud Chrome browser. The service initially showed the expected cold-start page and then loaded the planner. No live rider location was supplied.
+
+| Test route | Displayed distance | Displayed duration | Result |
+| --- | ---: | ---: | --- |
+| Gateway of India → CSMT | 2.8 km | 5 min | Route, 13 directions, elevation 8–19 m |
+| Thane → Nalasopara | 59.7 km | 78 min | Route and directions |
+| Kalyan → Badlapur | 15.7 km | 24 min | Route and directions |
+| Vashi → Panvel | 24.6 km | 34 min | Route and directions |
+
+All four requests finished without an observed 503 during this browser session, at default 48 km/h, flatter streets preferred, highways avoided. These are display-level smoke tests, not precise API latency or full route-safety verification; the R2 cold-route pilot remains a separate check.
+
+- The map opened on Mumbai without providing location.
+- The planner collapsed with the top-right × to a compact header and reopened with +.
+- The voice switch displayed English, Marathi, Hindi, Urdu and Gujarati. English playback entered the Stop voice directions state; switching off hid playback controls. Actual audible output and each local-language voice on a supported device were not verified.
+- Source contains the dismissible map hint, checkbox and storage preference, but the deployed version did not expose those controls. Rebuild/redeploy the updated branch and test dismissal and persistence before closing the item.
+- **Routing safety blocker:** Thane to Nalasopara included the instruction “Bear left onto NH48/Eastern Express Highway” for a displayed 2.3 km segment even though Avoid highways was checked. Kalyan and Panvel routes also included roads named as state highways. Road names alone do not prove OSM road class, speed limit, or legal scooter access. Audit Valhalla edge classification and speed/access attributes, distinguish motorway/trunk/high-speed exclusions from road-name labels, and add a regression before making a safety guarantee. Do not treat successful routing as proof of scooter-safe routing.
+- The remaining release checks include confirming the deployment artifact matches the current branch, running the full web verification and native-device speech check, and repeating the final live smoke test after deployment.
+
+This session used ChatGPT with the GitHub connector for source inspection and cloud Chrome for the live browser tests. The exact model variant and reasoning setting are not established by available session metadata. No source build or unit-test suite was rerun during this check.
+
 ## Submission links and evidence still to verify
 
 - Public GitHub repository with this code, commit history, tests, and `AGENTS.md`.
