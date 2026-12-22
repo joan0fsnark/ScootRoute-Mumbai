@@ -4,7 +4,7 @@
 
 This is a solo project entry for the GeeksforGeeks × OpenAI Build with Codex one-month challenge. The entrant attended the workshop on November 27, 2026. The challenge page sets the deadline at one month after the workshop, so the submission deadline is December 27, 2026. Confirm the exact cutoff time and timezone in the submission form before submitting.
 
-The project’s initial idea and private prototype date to 2021. This evidence pack documents the work presented in the public ScootRoute repository and the Codex build documented below. The first ScootRoute-specific commit in the public repository is `ec3d188` on November 30, 2026. The public history records the current implementation and does not establish the earlier prototype history.
+The entrant explored the problem in a bootcamp nearly six years ago, using different technology. That prototype never became a working project. The project submitted here is a fresh implementation started after the workshop. Its first ScootRoute-specific commit in the public repository is `ec3d188` on November 30, 2026, three days after the workshop date. The public repository contains the source and commit history for this implementation.
 
 ## Project
 
