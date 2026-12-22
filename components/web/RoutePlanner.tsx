@@ -347,20 +347,52 @@ export default function RoutePlanner() {
   return <main className={`sr-shell${plannerExpanded ? '' : ' sr-planner-collapsed'}`}>
     <header className="sr-header">
       <img className="sr-brand" src="/scootroute-wordmark.png" alt="ScootRoute" />
+      {isMumbai && <div className="sr-header-tag"><span aria-hidden="true">●</span> Mumbai metro edition</div>}
       {!isMumbai && <button type="button" className="sr-example" onClick={loadSample}>Explore SF example</button>}
     </header>
     <div className="sr-workspace">
       <aside className="sr-planner">
         <div className="sr-planner-header">
-          <h1>Plan a ride</h1>
+          <div>
+            <p className="sr-eyebrow">YOUR CITY. YOUR PACE.</p>
+            <h1>Plan a ride</h1>
+          </div>
           <button className="sr-planner-toggle" type="button" aria-expanded={plannerExpanded}
             aria-label={plannerExpanded ? 'Collapse ride planner' : 'Open ride planner'}
             aria-controls="sr-planner-form" onClick={() => setPlannerExpanded(value => !value)}>
             <span aria-hidden="true">{plannerExpanded ? '×' : '+'}</span>
           </button>
         </div>
+        <svg className="sr-journey-art" viewBox="0 0 320 88" role="img" aria-label="A scooter ride along Mumbai’s coast">
+          <defs>
+            <linearGradient id="sr-sky" x1="0" y1="0" x2="1" y2="1">
+              <stop stopColor="#a9e9df" /><stop offset="1" stopColor="#f7e6b5" />
+            </linearGradient>
+          </defs>
+          <rect width="320" height="88" rx="13" fill="url(#sr-sky)" />
+          <circle cx="271" cy="22" r="13" fill="#f6c650" />
+          <path d="M0 51 Q41 48 78 51 T154 50 T233 51 T320 49 V88 H0Z" fill="#63c9bd" />
+          <path d="M0 57 Q44 54 84 58 T164 56 T240 58 T320 55" fill="none" stroke="#d9f3df" strokeWidth="1.5" opacity=".8" />
+          <g fill="#f7f4e5" stroke="#bdc9ac" strokeWidth=".7" opacity=".96">
+            <path d="M15 52V38l4-3v-5h19v22zm28 0V43h13V29l5-4 5 4v23zm29 0V38h17V27l7-5 7 5v25zm35 0V41h14V34h17v18z" />
+            <path d="M19 36h18M46 41h12M76 36h16M111 39h14" fill="none" />
+          </g>
+          <g fill="none" stroke="#317f76" strokeWidth="1" opacity=".85">
+            <path d="M23 40v2m6-2v2m6-2v2m17 3v2m7-2v2m16-7v2m7-2v2m7-2v2m23 5v2m7-2v2m7-2v2" />
+            <path d="M204 22q5-5 10 0q5-5 10 0" strokeLinecap="round" />
+          </g>
+          <path d="M-7 87 C55 86 92 72 145 70 S238 79 327 58" fill="none" stroke="#f9f3dc" strokeWidth="16" />
+          <path d="M-7 87 C55 86 92 72 145 70 S238 79 327 58" fill="none" stroke="#e7b846" strokeWidth="2" strokeDasharray="5 6" />
+          <g fill="none" stroke="#173636" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="240" cy="70" r="7" strokeWidth="3" /><circle cx="272" cy="66" r="7" strokeWidth="3" />
+            <path d="M240 70l11-15 12 11h9m-21-11 10-1 7 7m-19-7-5-6" strokeWidth="3" />
+            <circle cx="247" cy="38" r="5" fill="#173636" stroke="none" />
+            <path d="M246 44l11 5 7 12m-18-14-8 11m11-13 4-9 10 2" strokeWidth="4" />
+          </g>
+        </svg>
         <form id="sr-planner-form" hidden={!plannerExpanded} onSubmit={calculate}>
-          {isMumbai && <p className="sr-coverage">Search across India. Live routing covers Mumbai metro.</p>}
+          <p className="sr-planner-intro">Routes shaped around your scooter and the streets ahead.</p>
+          {isMumbai && <p className="sr-coverage">Search across India · live routing in Mumbai metro</p>}
           <div className="sr-endpoint-group">
             <div className="sr-endpoints">
               {endpoints.map((endpoint, index) => {
@@ -439,6 +471,7 @@ export default function RoutePlanner() {
               <input type="checkbox" checked={highways} onChange={event => { setHighways(event.target.checked); clearRoute(); }} />
             </label>
           </fieldset>
+          <p className="sr-route-caution">Road access varies. Check your route before riding.</p>
           <button className="sr-submit" disabled={busy} type="submit">{busy
             ? origin && destination ? 'Calculating…' : 'Finding addresses…'
             : 'Find my route'}</button>
