@@ -12,9 +12,9 @@ ScootRoute helps low-speed scooter riders plan around hills, highways, and their
 
 ## Codex build and lifecycle
 
-This pack covers the current public ScootRoute build. The current session identifies its model as GPT-6 Luna. The session does not expose a verifiable reasoning-effort setting. Earlier sessions need their own model, capability, and reasoning-effort evidence where available. Do not infer missing settings from the model name.
+This pack covers the current public ScootRoute build. In the Codex Usage & billing Analytics screenshots supplied on December 22, 2026, the expanded “Plan Codex challenge submission” chat shows Model, Effort, and Speed as “Not available.” The screenshots therefore do not verify a model or reasoning-effort setting for this chat. Other model names and aggregate charts on the same page cover account-level activity and cannot be attributed to this project.
 
-The entrant asked Codex twice to verify reasoning effort and token use. Codex could not provide the underlying per-message records or a more specific explanation because this session does not expose that telemetry. Exact per-message timestamps, reasoning effort, and token counts are therefore unavailable here and are not estimated. The lifecycle table below summarizes verifiable work and the repository contains the corresponding commit history.
+The entrant asked Codex twice to verify reasoning effort and token use. The supplied chat-specific usage panel confirms those fields are unavailable for this chat. It provides no per-message timestamps or token counts. These values are not estimated. The lifecycle table below summarizes verifiable work and the repository contains the corresponding commit history.
 
 | Stage | Work and evidence |
 | --- | --- |
