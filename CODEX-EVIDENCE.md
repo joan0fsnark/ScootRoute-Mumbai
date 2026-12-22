@@ -14,7 +14,7 @@ ScootRoute helps low-speed scooter riders plan around hills, highways, and their
 
 This pack covers the current public ScootRoute build. The current session identifies its model as GPT-6 Luna. The session does not expose a verifiable reasoning-effort setting. Earlier sessions need their own model, capability, and reasoning-effort evidence where available. Do not infer missing settings from the model name.
 
-The available session record does not provide a complete per-message transcript with exact timestamps, reasoning effort, or token counts. Those values are unavailable here and are not estimated. The lifecycle table below summarizes verifiable work and the repository contains the corresponding commit history.
+The entrant asked Codex twice to verify reasoning effort and token use. Codex could not provide the underlying per-message records or a more specific explanation because this session does not expose that telemetry. Exact per-message timestamps, reasoning effort, and token counts are therefore unavailable here and are not estimated. The lifecycle table below summarizes verifiable work and the repository contains the corresponding commit history.
 
 | Stage | Work and evidence |
 | --- | --- |
