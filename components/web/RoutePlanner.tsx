@@ -363,9 +363,9 @@ export default function RoutePlanner() {
           </button>
         </div>
         <svg className="sr-journey-art" viewBox="0 0 320 88" role="img" aria-label="A scooter ride along Mumbai’s coast">
-          <rect width="320" height="88" rx="13" fill="#192d2d" />
-          <circle cx="271" cy="22" r="13" fill="#ff7855" />
-          <path d="M0 51 Q41 48 78 51 T154 50 T233 51 T320 49 V88 H0Z" fill="#48807b" />
+          <rect width="320" height="88" rx="13" fill="#ccecf5" />
+          <circle cx="271" cy="22" r="13" fill="#ffc54d" />
+          <path d="M0 51 Q41 48 78 51 T154 50 T233 51 T320 49 V88 H0Z" fill="#55a6aa" />
           <path d="M0 57 Q44 54 84 58 T164 56 T240 58 T320 55" fill="none" stroke="#d9f3df" strokeWidth="1.5" opacity=".8" />
           <g fill="#f7f4e5" stroke="#bdc9ac" strokeWidth=".7" opacity=".96">
             <path d="M15 52V38l4-3v-5h19v22zm28 0V43h13V29l5-4 5 4v23zm29 0V38h17V27l7-5 7 5v25zm35 0V41h14V34h17v18z" />
