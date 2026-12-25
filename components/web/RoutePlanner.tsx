@@ -377,11 +377,23 @@ export default function RoutePlanner() {
           </g>
           <path d="M-7 87 C55 86 92 72 145 70 S238 79 327 58" fill="none" stroke="#f9f3dc" strokeWidth="16" />
           <path d="M-7 87 C55 86 92 72 145 70 S238 79 327 58" fill="none" stroke="#bd563b" strokeWidth="2" strokeDasharray="5 6" />
-          <g fill="none" stroke="#173636" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="240" cy="70" r="7" strokeWidth="3" /><circle cx="272" cy="66" r="7" strokeWidth="3" />
-            <path d="M240 70l11-15 12 11h9m-21-11 10-1 7 7m-19-7-5-6" strokeWidth="3" />
-            <circle cx="247" cy="38" r="5" fill="#173636" stroke="none" />
-            <path d="M246 44l11 5 7 12m-18-14-8 11m11-13 4-9 10 2" strokeWidth="4" />
+          <g stroke="#173636" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="239" cy="70" r="6.6" fill="#173636" strokeWidth="2" />
+            <circle cx="277" cy="65.5" r="6.6" fill="#173636" strokeWidth="2" />
+            <circle cx="239" cy="70" r="2.8" fill="#f9f3dc" stroke="none" />
+            <circle cx="277" cy="65.5" r="2.8" fill="#f9f3dc" stroke="none" />
+            <path d="M230 65c0-7 5-12 13-12h5c6 0 9 5 8 12l10-1.5 4-15 4 1-1 10c7-3 12 0 14 5l-13 2.5-7 2h-15c-4 2-18 3-21-1.5z"
+              fill="#f9f3dc" strokeWidth="2.3" />
+            <path d="M232 64q2-7 13-7h3q5 1 5 5v3l-19 3z" fill="#317f76" stroke="none" />
+            <path d="M241 53h12" fill="none" strokeWidth="4" />
+            <path d="M270 49l-2-8-6 1" fill="none" strokeWidth="2.6" />
+            <circle cx="271" cy="42" r="2.7" fill="#ffc54d" strokeWidth="1.2" />
+            <path d="M246 38c-4 4-5 11-3 15l10 1 7 4-1 7 7-1"
+              fill="none" strokeWidth="4.3" />
+            <path d="M245 39q4-2 7 1l6 5 8-3" fill="none" strokeWidth="3.4" />
+            <path d="M243 36l-5 3-5-1" fill="none" stroke="#bd563b" strokeWidth="2.3" />
+            <path d="M243 33a6 6 0 1 1 11-2l-1 3h-4l-1 3h-4z" fill="#173636" stroke="none" />
+            <path d="M249 30h5" fill="none" stroke="#ccecf5" strokeWidth="1.2" />
           </g>
         </svg>
         <form id="sr-planner-form" hidden={!plannerExpanded} onSubmit={calculate}>
