@@ -362,40 +362,7 @@ export default function RoutePlanner() {
             <span aria-hidden="true">{plannerExpanded ? '×' : '+'}</span>
           </button>
         </div>
-        <svg className="sr-journey-art" viewBox="0 0 320 88" role="img" aria-label="A scooter ride along Mumbai’s coast">
-          <rect width="320" height="88" rx="13" fill="#ccecf5" />
-          <circle cx="271" cy="22" r="13" fill="#ffc54d" />
-          <path d="M0 51 Q41 48 78 51 T154 50 T233 51 T320 49 V88 H0Z" fill="#55a6aa" />
-          <path d="M0 57 Q44 54 84 58 T164 56 T240 58 T320 55" fill="none" stroke="#d9f3df" strokeWidth="1.5" opacity=".8" />
-          <g fill="#f7f4e5" stroke="#bdc9ac" strokeWidth=".7" opacity=".96">
-            <path d="M15 52V38l4-3v-5h19v22zm28 0V43h13V29l5-4 5 4v23zm29 0V38h17V27l7-5 7 5v25zm35 0V41h14V34h17v18z" />
-            <path d="M19 36h18M46 41h12M76 36h16M111 39h14" fill="none" />
-          </g>
-          <g fill="none" stroke="#317f76" strokeWidth="1" opacity=".85">
-            <path d="M23 40v2m6-2v2m6-2v2m17 3v2m7-2v2m16-7v2m7-2v2m7-2v2m23 5v2m7-2v2m7-2v2" />
-            <path d="M204 22q5-5 10 0q5-5 10 0" strokeLinecap="round" />
-          </g>
-          <path d="M-7 87 C55 86 92 72 145 70 S238 79 327 58" fill="none" stroke="#f9f3dc" strokeWidth="16" />
-          <path d="M-7 87 C55 86 92 72 145 70 S238 79 327 58" fill="none" stroke="#bd563b" strokeWidth="2" strokeDasharray="5 6" />
-          <g stroke="#173636" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="239" cy="70" r="6.6" fill="#173636" strokeWidth="2" />
-            <circle cx="277" cy="65.5" r="6.6" fill="#173636" strokeWidth="2" />
-            <circle cx="239" cy="70" r="2.8" fill="#f9f3dc" stroke="none" />
-            <circle cx="277" cy="65.5" r="2.8" fill="#f9f3dc" stroke="none" />
-            <path d="M230 65c0-7 5-12 13-12h5c6 0 9 5 8 12l10-1.5 4-15 4 1-1 10c7-3 12 0 14 5l-13 2.5-7 2h-15c-4 2-18 3-21-1.5z"
-              fill="#f9f3dc" strokeWidth="2.3" />
-            <path d="M232 64q2-7 13-7h3q5 1 5 5v3l-19 3z" fill="#317f76" stroke="none" />
-            <path d="M241 53h12" fill="none" strokeWidth="4" />
-            <path d="M270 49l-2-8-6 1" fill="none" strokeWidth="2.6" />
-            <circle cx="271" cy="42" r="2.7" fill="#ffc54d" strokeWidth="1.2" />
-            <path d="M246 38c-4 4-5 11-3 15l10 1 7 4-1 7 7-1"
-              fill="none" strokeWidth="4.3" />
-            <path d="M245 39q4-2 7 1l6 5 8-3" fill="none" strokeWidth="3.4" />
-            <path d="M243 36l-5 3-5-1" fill="none" stroke="#bd563b" strokeWidth="2.3" />
-            <path d="M243 33a6 6 0 1 1 11-2l-1 3h-4l-1 3h-4z" fill="#173636" stroke="none" />
-            <path d="M249 30h5" fill="none" stroke="#ccecf5" strokeWidth="1.2" />
-          </g>
-        </svg>
+        <img className="sr-journey-art" src="/daytime-winding-road.jpg" width="1086" height="362" alt="A winding road through green hills in the sunshine" />
         <form id="sr-planner-form" hidden={!plannerExpanded} onSubmit={calculate}>
           {isMumbai && <p className="sr-coverage">Search across India · live routing in Mumbai metro</p>}
           <div className="sr-endpoint-group">
