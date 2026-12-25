@@ -5,6 +5,7 @@ import { fetchScooterRoute, searchAddresses } from '@/services/routing';
 import type { AddressMatch, LatLng, RouteResult } from '@/services/routing';
 
 import { demoCity, isInMumbaiRoutingArea, isMumbai, places, sample } from './demo';
+import { recordRedditStage } from './reddit-visit';
 import RideMap from './RideMap';
 import { hasOutOfRangeCoordinates, parsePoint } from './point-input';
 import { routingErrorMessage } from './routing-error';
@@ -72,6 +73,8 @@ export default function RoutePlanner() {
       // Storage can be blocked. Dismissing the hint still works for this visit.
     }
   }, []);
+
+  useEffect(() => { if (isMumbai) recordRedditStage('visit'); }, []);
 
   function dismissMapHint() {
     setMapHintHidden(true);
@@ -261,6 +264,7 @@ export default function RoutePlanner() {
           return;
         }
       }
+      if (isMumbai) recordRedditStage('route_submitted');
       lookingUpAddresses = false;
       const next = await fetchScooterRoute(from, to, {
         maxSpeedMph: Number(speed), avoidHills: hills, avoidHighways: highways,
@@ -268,6 +272,7 @@ export default function RoutePlanner() {
       if (request.current !== id) return;
       setFitMap(true);
       setRoute(next);
+      if (isMumbai) recordRedditStage('route_ready');
       setIsSample(false);
     } catch (error) {
       if (request.current === id) {

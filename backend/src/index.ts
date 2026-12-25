@@ -7,6 +7,20 @@ import addressSearch from './routes/address-search.js';
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.post('/api/campaign/reddit/:stage', (req, res) => {
+  const stage = req.params.stage;
+  if (!['visit', 'route_submitted', 'route_ready'].includes(stage)) {
+    res.sendStatus(404);
+    return;
+  }
+  if (req.get('Sec-Fetch-Site') === 'cross-site') {
+    res.sendStatus(403);
+    return;
+  }
+  console.info('campaign=reddit stage=' + stage);
+  res.sendStatus(204);
+});
+
 app.use(cors());
 app.use(express.json());
 
