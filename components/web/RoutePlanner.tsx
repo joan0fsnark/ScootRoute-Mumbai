@@ -350,11 +350,16 @@ export default function RoutePlanner() {
   }
 
   return <main className={`sr-shell${plannerExpanded ? '' : ' sr-planner-collapsed'}`}>
-    <header className="sr-header">
-      <img className="sr-brand" src="/scootroute-wordmark.png" alt="ScootRoute" />
-      {isMumbai && <div className="sr-header-tag">Mumbai metro</div>}
-      {!isMumbai && <button type="button" className="sr-example" onClick={loadSample}>Explore SF example</button>}
-    </header>
+    <div className="sr-masthead">
+      <header className="sr-header">
+        <img className="sr-brand" src="/scootroute-wordmark.png" alt="ScootRoute" />
+        {isMumbai && <div className="sr-header-tag">Mumbai metro</div>}
+        {!isMumbai && <button type="button" className="sr-example" onClick={loadSample}>Explore SF example</button>}
+      </header>
+      <div className="sr-journey-banner">
+        <img className="sr-journey-art" src="/daytime-winding-road.jpg" width="1086" height="362" alt="A winding road through green hills in the sunshine" />
+      </div>
+    </div>
     <div className="sr-workspace">
       <aside className="sr-planner">
         <div className="sr-planner-header">
@@ -367,7 +372,6 @@ export default function RoutePlanner() {
             <span aria-hidden="true">{plannerExpanded ? '×' : '+'}</span>
           </button>
         </div>
-        <img className="sr-journey-art" src="/daytime-winding-road.jpg" width="1086" height="362" alt="A winding road through green hills in the sunshine" />
         <form id="sr-planner-form" hidden={!plannerExpanded} onSubmit={calculate}>
           {isMumbai && <p className="sr-coverage">Search across India · live routing in Mumbai metro</p>}
           <div className="sr-endpoint-group">
