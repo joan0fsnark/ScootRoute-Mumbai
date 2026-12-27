@@ -31,6 +31,18 @@ The entrant asked Codex twice to verify reasoning effort and token use. The supp
 
 Codex capabilities used here include repository inspection and editing, shell-based builds and tests, and browser testing. Keep the workshop attendance record and relevant Codex session evidence available for submission review.
 
+## Rider testing
+
+I tried to recruit test users, including riders in India who could flag local routing and place-name issues in the Mumbai demo. My recruitment posts kept getting removed, which limited how many riders I could reach. I still ran a few live user tests. Watching people try the planner and hearing their feedback firsthand was helpful.
+
+## The biggest challenge: making “no highways” literal
+
+For someone on a low-powered scooter, a short highway segment can be the difference between a usable route and one they can’t safely ride. I want **No highways** to be a hard rule. If ScootRoute can’t find a route that meets it, the app should explain that and withhold directions.
+
+This is still in progress. The hosted demo’s Thane → Nalasopara regression showed why this is hard. Valhalla can report no highway on a leg that still includes an expressway classified as a trunk road. I’ve been checking the mapped edges of each candidate route, testing detours, and adding explicit refusals for cases where the search can’t verify a highway-free route.
+
+The [project roadmap](README.md#after-the-core-routing-works-as-intended) lists the features planned once the core routing is ready.
+
 ## Ride styles and freeway restrictions · local verification
 
 The rider asked for flexibility on busy streets while keeping freeways off limits for a 50cc scooter. Codex inspected the Mumbai graph, compared the road classes with available posted limits, and separated hard exclusions from comfort preferences. The browser now shows flagged sections in amber. The estimates use map data and cannot establish real-time traffic or legal access.
