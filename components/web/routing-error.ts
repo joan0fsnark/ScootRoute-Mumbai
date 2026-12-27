@@ -14,6 +14,12 @@ export function routingErrorMessage(error: unknown, speed: string, unit = 'mph')
   }
 
   const { status, data } = error.response;
+  if (status === 422 && data?.code === 'NO_HIGHWAY_FREE_ROUTE') {
+    return 'No route avoiding highways was found. Try moving your start or destination to a nearby local street.';
+  }
+  if (status === 503 && data?.code === 'HIGHWAY_CHECK_FAILED') {
+    return 'Couldn’t verify highway avoidance. Please try again shortly.';
+  }
   if (status >= 400 && status < 500) {
     const detail = typeof data?.error === 'string' ? data.error.trim() : '';
     if (/^no suitable edges near location\b/i.test(detail)) {

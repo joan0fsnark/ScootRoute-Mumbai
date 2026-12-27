@@ -82,3 +82,11 @@ test('distinguishes Mumbai graph coverage from a pin without a nearby road', () 
   });
   assert.match(routingErrorMessage(unsnapped, '80', 'km/h'), /nearby street or public entrance/);
 });
+
+test('highway refusals and verification failures explain why directions are unavailable', () => {
+  const failure = (status, code) => new AxiosError('Request failed', undefined, undefined, undefined, {
+    status, data: { code },
+  });
+  assert.match(routingErrorMessage(failure(422, 'NO_HIGHWAY_FREE_ROUTE'), '48', 'km/h'), /local street/);
+  assert.match(routingErrorMessage(failure(503, 'HIGHWAY_CHECK_FAILED'), '48', 'km/h'), /verify highway avoidance/);
+});

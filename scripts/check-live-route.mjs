@@ -11,17 +11,17 @@ assert(origin.protocol === 'https:' || (origin.protocol === 'http:' && local),
   'Use HTTPS for a public site.');
 assert.equal(origin.href, `${origin.origin}/`, 'Supply only the site origin.');
 
-async function request(path, options) {
+async function request(path, options, allowNoDetour = false) {
   const response = await fetch(new URL(path, origin), {
     signal: AbortSignal.timeout(15000),
     redirect: 'error',
     ...options,
   });
-  assert(response.ok, `${path} returned HTTP ${response.status}`);
+  assert(response.ok || (allowNoDetour && response.status === 422), `${path} returned HTTP ${response.status}`);
   return response;
 }
 
-async function checkRoute(label, origin, destination) {
+async function checkRoute(label, origin, destination, allowNoDetour = false, avoidHighways = true) {
   const started = performance.now();
   const routeResponse = await request('/api/routes/calculate', {
     method: 'POST',
@@ -32,17 +32,32 @@ async function checkRoute(label, origin, destination) {
       destination,
       maxSpeedMph: 30,
       avoidHills: true,
-      avoidHighways: true,
+      avoidHighways,
     }),
-  }).catch(error => {
+  }, allowNoDetour).catch(error => {
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
     throw new Error(`${label} failed after ${seconds}s: ${error.cause?.message ?? error.message}`);
   });
+  if (routeResponse.status === 422) {
+    const refusal = await routeResponse.json();
+    assert.equal(refusal.code, 'NO_HIGHWAY_FREE_ROUTE');
+    assert.equal(refusal.shape, undefined);
+    console.log(label + ' · no verified detour, route withheld');
+    // Check the endpoints still work with explicit opt-out in this test only.
+    return checkRoute(label + ' (highways allowed)', origin, destination, false, false);
+  }
   const { summary, shape, maneuvers, elevationProfile } = await routeResponse.json();
   assert(Number.isFinite(summary?.distanceMiles) && summary.distanceMiles > 0);
   assert(Number.isFinite(summary?.durationSeconds) && summary.durationSeconds > 0);
   assert(typeof shape === 'string' && polyline.decode(shape, 6).length > 1, 'Route geometry is missing.');
   assert(maneuvers?.length > 0 && maneuvers.every(step => step.instruction?.trim()), 'Directions are missing.');
+  if (avoidHighways) {
+    for (const step of maneuvers) {
+      for (const name of step.streetNames ?? []) {
+        assert.doesNotMatch(name, /\b(?:highway|expressway|motorway|freeway|(?:NH|SH|AH|NE)[ -]*\d+[a-z]?)\b/i);
+      }
+    }
+  }
   assert(elevationProfile?.length > 1 && elevationProfile.every(Number.isFinite), 'Elevation is missing.');
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   console.log(`${label} · ${(summary.distanceMiles * 1.609344).toFixed(2)} km · ${maneuvers.length} directions · ${elevationProfile.length} elevation samples · ${seconds}s response`);
@@ -52,7 +67,7 @@ async function check() {
   const homepage = await request('/');
   const html = await homepage.text();
   assert.match(html, /Find my route/, 'The home page should contain the planner.');
-  const mumbai = html.includes('Search across India.');
+  const mumbai = html.includes('Mumbai metro');
   await request('/planner.css');
   console.log(`Checking ${origin.origin}`);
   if (!mumbai) {
@@ -62,8 +77,8 @@ async function check() {
   }
   await checkRoute('Gateway of India to CSMT', { lat: 18.92213, lon: 72.83303 }, { lat: 18.93989, lon: 72.83545 });
   if (flags.includes('--metro')) {
-    await checkRoute('Thane to Nalasopara', { lat: 19.18549, lon: 72.97627 }, { lat: 19.42075, lon: 72.81922 });
-    await checkRoute('Kalyan to Badlapur', { lat: 19.23522, lon: 73.13449 }, { lat: 19.16665, lon: 73.24000 });
+    await checkRoute('Thane to Nalasopara', { lat: 19.18549, lon: 72.97627 }, { lat: 19.42075, lon: 72.81922 }, true);
+    await checkRoute('Kalyan to Badlapur', { lat: 19.23522, lon: 73.13449 }, { lat: 19.16665, lon: 73.24000 }, true);
     await checkRoute('Vashi to Panvel', { lat: 19.06425, lon: 72.99812 }, { lat: 18.99074, lon: 73.12322 });
   }
 }

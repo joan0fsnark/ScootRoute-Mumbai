@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import axios from 'axios';
+import { highwayExclusions, highwayName, type Exclusion } from '../config/highways.js';
 import { buildValhallaCosting } from '../config/costing.js';
 import type { ScooterProfileOptions } from '../config/costing.js';
 
@@ -56,8 +57,56 @@ router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Re
       elevation_interval: 30,
     };
 
-    const valhallaResponse = await axios.post(`${VALHALLA_BASE_URL}/route`, payload, { timeout: VALHALLA_TIMEOUT_MS });
-    const trip = valhallaResponse.data.trip;
+    const signal = AbortSignal.timeout(VALHALLA_TIMEOUT_MS);
+    const exclusions: Exclusion[] = [];
+    const noDetour = () => res.status(422).json({
+      error: 'Could not find a route avoiding highways. Try different start or destination points.',
+      code: 'NO_HIGHWAY_FREE_ROUTE',
+    });
+    let trip;
+    for (let attempt = 0; ; attempt++) {
+      let result;
+      try {
+        result = await axios.post(VALHALLA_BASE_URL + '/route', {
+          ...payload, ...(exclusions.length && { exclude_locations: exclusions }),
+        }, { signal });
+      } catch (error) {
+        if (exclusions.length && axios.isAxiosError(error) && error.response?.data?.error_code === 442) {
+          return noDetour();
+        }
+        throw error;
+      }
+      trip = result.data.trip;
+      if (!options.avoidHighways) break;
+      if (trip.legs.length !== 1 || !trip.legs[0].shape) throw new Error('Invalid route');
+      const leg = trip.legs[0];
+      // Exact edge walk only. A nearest-road match could clear a parallel highway.
+      let blocked: Exclusion[];
+      try {
+        const trace = await axios.post(VALHALLA_BASE_URL + '/trace_attributes', {
+          ...costingConfig,
+          encoded_polyline: leg.shape,
+          shape_match: 'edge_walk',
+          filters: {
+            action: 'include',
+            attributes: ['shape', 'edge.names', 'edge.road_class', 'edge.begin_shape_index', 'edge.end_shape_index'],
+          },
+        }, { signal });
+        blocked = highwayExclusions(trace.data, leg.shape);
+      } catch {
+        return res.status(503).json({ code: 'HIGHWAY_CHECK_FAILED', error: 'Could not verify highway avoidance. Try again shortly.' });
+      }
+      if (!blocked.length) {
+        const namedHighway = leg.maneuvers.some((m: { street_names?: string[] }) =>
+          m.street_names?.some(name => highwayName.test(name)));
+        if (namedHighway || leg.summary?.has_highway || trip.summary?.has_highway) return noDetour();
+        break;
+      }
+      if (attempt >= 4) return noDetour();
+      const fresh = blocked.filter(p => !exclusions.some(q => p.lat === q.lat && p.lon === q.lon));
+      if (!fresh.length) return noDetour();
+      exclusions.push(...fresh);
+    }
     const leg = trip.legs[0];
     const elevations: number[] = leg.elevation ?? [];
     // Preserve the API's meter-based elevation profile when route distances are in miles.

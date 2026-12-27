@@ -16,6 +16,12 @@ The first visit may take a minute while the server starts. You can try the plann
 
 This is a planning demo. Highway avoidance can still return highway segments. Verify road access independently before riding.
 
+## Highway avoidance in this source build
+
+With **Avoid highways** enabled, the server checks the mapped road segments on each candidate route using Valhalla’s exact edge walk. It screens motorway and trunk classifications, highway names and common Indian highway references, including NH and SH. It tries up to four detours and withholds directions if it cannot verify a route. Detours can be much longer. Missing or inaccurate map data can still affect the result. Check posted restrictions and local conditions before riding.
+
+The hosted demo uses an earlier image until the next deployment. Run `npm --prefix backend ci`, `npm --prefix backend run build` and `npm --prefix backend test` to verify the backend. The Mumbai smoke check below also exercises detours and explicit refusals on the bundled graph.
+
 ## Repository layout
 
 - `app/`, `components/`, and `services/` contain the mobile app. Run Expo and mobile dependency commands from the repository root.

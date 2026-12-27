@@ -31,6 +31,12 @@ The entrant asked Codex twice to verify reasoning effort and token use. The supp
 
 Codex capabilities used here include repository inspection and editing, shell-based builds and tests, and browser testing. Keep the workshop attendance record and relevant Codex session evidence available for submission review.
 
+## December 26, 2026 · Local highway avoidance regression (Pacific time)
+
+Codex reproduced the NH48 issue on the bundled Mumbai graph with Valhalla 3.5.1. The leg reported `has_highway: false` while the edge data classified NH48 as trunk. SH43 appeared on primary roads. The updated server checks each candidate against road classifications and names, then requests bounded detours or withholds directions.
+
+Local tests with avoidance enabled returned Gateway of India to CSMT (2.81 km) and rerouted Vashi to Panvel (40.25 km). Thane to Nalasopara and Kalyan to Badlapur returned an explicit refusal. Both routes calculated with avoidance disabled. All seven backend tests, eight app tests and the Mumbai production export check passed. These checks do not establish legal scooter access. The hosted image has not received this fix.
+
 ## Live routing verification
 
 The Mumbai contest build is live on [Render Free](https://scootroute-mumbai.onrender.com/) with the bundled graph. Public HTTPS checks returned route geometry, directions, and elevation for four rides. The December 19 browser check displayed the Gateway of India to CSMT route with both pins, route line, 13 directions, and elevation from 8 to 19 metres. That check also found a route instruction onto NH48/Eastern Express Highway while “Avoid highways” was selected. Treat scooter access and highway exclusion as unresolved safety issues until Valhalla edge classification and access attributes are audited.
