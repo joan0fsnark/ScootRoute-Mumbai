@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
 import axios from 'axios';
-import { highwayExclusions, highwayName, type Exclusion } from '../config/highways.js';
+import { assessRoads, defaultSpeeds, freewayName, highwayName, type Exclusion, type RideMode, type ScooterProfile, type RoadReport } from '../config/highways.js';
 import { buildValhallaCosting } from '../config/costing.js';
 import type { ScooterProfileOptions } from '../config/costing.js';
 
@@ -25,25 +25,33 @@ interface RouteRequestBody {
   maxSpeedMph?: number;
   avoidHills?: boolean;
   avoidHighways?: boolean;
+  scooterProfile?: ScooterProfile;
+  rideMode?: RideMode;
 }
 
 router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Response) => {
   try {
-    const { origin, destination, maxSpeedMph, avoidHills, avoidHighways } = req.body ?? {};
+    const { origin, destination, maxSpeedMph, avoidHills, avoidHighways, rideMode, scooterProfile } = req.body ?? {};
 
     if (!isCoordinate(origin) || !isCoordinate(destination)) {
       return res.status(400).json({ error: 'Valid origin and destination coordinates are required.' });
     }
     if ((maxSpeedMph != null && (!Number.isFinite(maxSpeedMph) || maxSpeedMph <= 0))
       || (avoidHills != null && typeof avoidHills !== 'boolean')
+      || (rideMode !== undefined && !['relaxed', 'balanced', 'direct'].includes(rideMode))
+      || (scooterProfile !== undefined && (typeof scooterProfile !== 'string' || !Object.hasOwn(defaultSpeeds, scooterProfile)))
       || (avoidHighways != null && typeof avoidHighways !== 'boolean')) {
       return res.status(400).json({ error: 'Enter a positive scooter speed and valid routing preferences.' });
     }
 
+    // Older clients still get strict highway avoidance by default. Even their
+    // opt-out can only allow ordinary highways, never motorway access.
+    const mode = rideMode ?? (scooterProfile ? 'balanced' : avoidHighways === false ? 'direct' : undefined);
+    const profile = scooterProfile ?? 'custom';
     const options: ScooterProfileOptions = {
-      maxSpeedMph: maxSpeedMph ?? 30,
+      maxSpeedMph: Math.min(maxSpeedMph ?? defaultSpeeds[profile], profile === '50cc' ? 30 : 50),
       avoidHills: avoidHills ?? true,
-      avoidHighways: avoidHighways ?? true,
+      rideMode: mode,
     };
 
     const costingConfig = buildValhallaCosting(options);
@@ -60,10 +68,12 @@ router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Re
     const signal = AbortSignal.timeout(VALHALLA_TIMEOUT_MS);
     const exclusions: Exclusion[] = [];
     const noDetour = () => res.status(422).json({
-      error: 'Could not find a route avoiding highways. Try different start or destination points.',
+      error: 'No route met the scooter restrictions. Try different start or destination points.',
       code: 'NO_HIGHWAY_FREE_ROUTE',
     });
     let trip;
+    let report: RoadReport | undefined;
+    let bestTrip;
     for (let attempt = 0; ; attempt++) {
       let result;
       try {
@@ -71,48 +81,57 @@ router.post('/calculate', async (req: Request<{}, {}, RouteRequestBody>, res: Re
           ...payload, ...(exclusions.length && { exclude_locations: exclusions }),
         }, { signal });
       } catch (error) {
-        if (exclusions.length && axios.isAxiosError(error) && error.response?.data?.error_code === 442) {
-          return noDetour();
+        if (axios.isAxiosError(error) && error.response?.data?.error_code === 442) {
+          break;
         }
         throw error;
       }
       trip = result.data.trip;
-      if (!options.avoidHighways) break;
       if (trip.legs.length !== 1 || !trip.legs[0].shape) throw new Error('Invalid route');
       const leg = trip.legs[0];
       // Exact edge walk only. A nearest-road match could clear a parallel highway.
-      let blocked: Exclusion[];
+      let assessment;
       try {
         const trace = await axios.post(VALHALLA_BASE_URL + '/trace_attributes', {
           ...costingConfig,
+          units: 'kilometers',
           encoded_polyline: leg.shape,
           shape_match: 'edge_walk',
           filters: {
             action: 'include',
-            attributes: ['shape', 'edge.names', 'edge.road_class', 'edge.begin_shape_index', 'edge.end_shape_index'],
+            attributes: ['shape', 'edge.length', 'edge.use', 'edge.speed_limit', 'edge.names', 'edge.road_class', 'edge.begin_shape_index', 'edge.end_shape_index'],
           },
         }, { signal });
-        blocked = highwayExclusions(trace.data, leg.shape);
+        assessment = assessRoads(trace.data, leg.shape, mode, costingConfig.costing_options.motor_scooter.top_speed);
       } catch {
+        if (bestTrip) break;
         return res.status(503).json({ code: 'HIGHWAY_CHECK_FAILED', error: 'Could not verify highway avoidance. Try again shortly.' });
       }
-      if (!blocked.length) {
-        const namedHighway = leg.maneuvers.some((m: { street_names?: string[] }) =>
-          m.street_names?.some(name => highwayName.test(name)));
-        if (namedHighway || leg.summary?.has_highway || trip.summary?.has_highway) return noDetour();
-        break;
+      const candidate = assessment.report;
+      if (candidate) {
+        const prohibited = leg.maneuvers.some((m: { street_names?: string[] }) =>
+          m.street_names?.some(name => freewayName.test(name) || (!mode && highwayName.test(name))));
+        if (prohibited || leg.summary?.has_highway || trip.summary?.has_highway) break;
+        if (!report || candidate.busyKm < report.busyKm || !candidate.needsConsent) {
+          report = candidate;
+          bestTrip = trip;
+        }
+        if (!candidate.needsConsent) break;
       }
-      if (attempt >= 4) return noDetour();
-      const fresh = blocked.filter(p => !exclusions.some(q => p.lat === q.lat && p.lon === q.lon));
-      if (!fresh.length) return noDetour();
+      if (attempt >= 4) break;
+      const fresh = assessment.exclusions.filter(p => !exclusions.some(q => p.lat === q.lat && p.lon === q.lon));
+      if (!fresh.length) break;
       exclusions.push(...fresh);
     }
+    if (!bestTrip) return noDetour();
+    trip = bestTrip;
     const leg = trip.legs[0];
     const elevations: number[] = leg.elevation ?? [];
     // Preserve the API's meter-based elevation profile when route distances are in miles.
     const elevationProfile = elevations.map((height) => trip.units === 'miles' ? height * 0.3048 : height);
 
     return res.json({
+      roadReport: report,
       summary: {
         distanceMiles: trip.summary.length,
         durationSeconds: trip.summary.time,

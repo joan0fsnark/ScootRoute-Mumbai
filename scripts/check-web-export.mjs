@@ -22,7 +22,10 @@ for (const endpoint of [0, 1]) {
   assert.doesNotMatch(input, /\bvalue="[^"]+"/, 'Address fields should start empty.');
 }
 assert.doesNotMatch(html, /Remove (start|destination) pin/, 'The map should start without endpoint pins.');
-for (const speed of [20, 25, 30, 35, 40, 45, 50]) {
+assert.match(html, /Freeways excluded in every mode/);
+for (const label of ['Relaxed', 'Balanced', 'Direct', '50cc', '125cc', '150cc+', 'Custom']) assert.ok(html.includes(label));
+assert.doesNotMatch(html, /<option[^>]*value="(?:35|40|45|50)"/);
+for (const speed of [20, 25, 30]) {
   const label = isMumbai ? `${Math.round(speed * 1.609344)} km/h` : `${speed} mph`;
   assert.match(html, new RegExp(`<option[^>]*value="${speed}"[^>]*>${label}</option>`));
 }

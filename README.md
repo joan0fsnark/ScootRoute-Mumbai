@@ -16,9 +16,19 @@ The first visit may take a minute while the server starts. You can try the plann
 
 This is a planning demo. Highway avoidance can still return highway segments. Verify road access independently before riding.
 
-## Highway avoidance in this source build
+## Scooter profiles and ride styles in the browser
 
-With **Avoid highways** enabled, the server checks the mapped road segments on each candidate route using Valhalla’s exact edge walk. It screens motorway and trunk classifications, highway names and common Indian highway references, including NH and SH. It tries up to four detours and withholds directions if it cannot verify a route. Detours can be much longer. Missing or inaccurate map data can still affect the result. Check posted restrictions and local conditions before riding.
+Select **50cc**, **125cc**, **150cc+** or **Custom**, then adjust the speed for your scooter. The 50cc preset caps the routing speed at 30 mph (48 km/h). These presets are planning assumptions, not legal classifications.
+
+| Style | How the planner handles busier streets |
+| --- | --- |
+| Relaxed | Looks for quiet streets and asks before including any flagged stretch. |
+| Balanced (default) | Allows 2 km of flagged roads in total and asks before including more. |
+| Direct | Accepts busier streets without a separate prompt. |
+
+Amber segments indicate mapped primary roads, numbered or named highways, or roads with a posted limit more than 10 km/h above the scooter’s chosen speed. This estimates road conditions from map data. Traffic and many speed limits are unavailable. When a route exceeds the comfort setting, you can inspect the map, distance and time before choosing **Use this route** or **Keep my preferences**. Only accepting enables directions for that preview.
+
+Every profile uses scooter routing. The server checks the entire candidate with Valhalla’s exact edge walk and rejects mapped motorways, trunk roads, ramps and recognized freeway or expressway names. Even Direct cannot override these checks. The search tries up to four detours. A refusal means no verified option was found within that search. Always check posted restrictions and local conditions.
 
 The hosted demo uses an earlier image until the next deployment. Run `npm --prefix backend ci`, `npm --prefix backend run build` and `npm --prefix backend test` to verify the backend. The Mumbai smoke check below also exercises detours and explicit refusals on the bundled graph.
 

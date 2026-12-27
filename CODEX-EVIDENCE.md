@@ -31,6 +31,12 @@ The entrant asked Codex twice to verify reasoning effort and token use. The supp
 
 Codex capabilities used here include repository inspection and editing, shell-based builds and tests, and browser testing. Keep the workshop attendance record and relevant Codex session evidence available for submission review.
 
+## Ride styles and freeway restrictions · local verification
+
+The rider asked for flexibility on busy streets while keeping freeways off limits for a 50cc scooter. Codex inspected the Mumbai graph, compared the road classes with available posted limits, and separated hard exclusions from comfort preferences. The browser now shows flagged sections in amber. The estimates use map data and cannot establish real-time traffic or legal access.
+
+The local Mumbai build passed 14 backend tests and eight app tests. Across 144 directed trips between four landmarks with four profiles and three modes, Relaxed offered 28 previews and returned 20 routes directly. Balanced and Direct each returned 48 routes directly. Separate metro checks withheld the Thane to Nalasopara trip in all three styles. Chrome checks covered switching profiles, declining and accepting a preview, and opening directions. The hosted demo remains on the earlier version.
+
 ## December 26, 2026 · Local highway avoidance regression (Pacific time)
 
 Codex reproduced the NH48 issue on the bundled Mumbai graph with Valhalla 3.5.1. The leg reported `has_highway: false` while the edge data classified NH48 as trunk. SH43 appeared on primary roads. The updated server checks each candidate against road classifications and names, then requests bounded detours or withholds directions.

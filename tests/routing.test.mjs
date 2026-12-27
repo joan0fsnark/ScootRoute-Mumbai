@@ -40,16 +40,18 @@ test('out-of-range coordinates are distinguishable from addresses', () => {
 
 test('scooter preferences map to speed and road costing', () => {
   const defaultProfile = buildValhallaCosting({});
-  const relaxedProfile = buildValhallaCosting({ maxSpeedMph: 20, avoidHills: false, avoidHighways: false });
+  const directProfile = buildValhallaCosting({ maxSpeedMph: 20, avoidHills: false, rideMode: 'direct' });
   assert.equal(defaultProfile.costing, 'motor_scooter');
   const defaultOptions = defaultProfile.costing_options.motor_scooter;
-  const relaxedOptions = relaxedProfile.costing_options.motor_scooter;
+  const directOptions = directProfile.costing_options.motor_scooter;
   assert.equal(defaultOptions.top_speed, 48);
-  assert.equal(relaxedOptions.top_speed, 32);
+  assert.equal(directOptions.top_speed, 32);
   assert.equal(buildValhallaCosting({ maxSpeedMph: 50 }).costing_options.motor_scooter.top_speed, 80);
   assert.equal(defaultOptions.exclude_highways, true);
-  assert.equal(relaxedOptions.exclude_highways, false);
-  assert.ok(defaultOptions.use_hills < relaxedOptions.use_hills);
+  assert.equal(directOptions.exclude_highways, true);
+  assert.ok(directOptions.use_primary > defaultOptions.use_primary);
+  assert.ok(buildValhallaCosting({ rideMode: 'relaxed' }).costing_options.motor_scooter.use_primary < defaultOptions.use_primary);
+  assert.ok(defaultOptions.use_hills < directOptions.use_hills);
   assert.equal(defaultProfile.units, 'miles');
 });
 
@@ -88,5 +90,5 @@ test('highway refusals and verification failures explain why directions are unav
     status, data: { code },
   });
   assert.match(routingErrorMessage(failure(422, 'NO_HIGHWAY_FREE_ROUTE'), '48', 'km/h'), /local street/);
-  assert.match(routingErrorMessage(failure(503, 'HIGHWAY_CHECK_FAILED'), '48', 'km/h'), /verify highway avoidance/);
+  assert.match(routingErrorMessage(failure(503, 'HIGHWAY_CHECK_FAILED'), '48', 'km/h'), /verify freeway avoidance/);
 });

@@ -4,12 +4,14 @@ import { test } from 'node:test';
 import axios from 'axios';
 import express from 'express';
 import codec from '@googlemaps/polyline-codec';
-import { highwayExclusions } from '../src/config/highways.ts';
+import { assessRoads } from '../src/config/highways.ts';
 import router from '../src/routes/route.ts';
 
 const shape = codec.encode([[0, 0], [0, 0.002], [0.002, 0.002]], 6);
-const road = { begin_shape_index: 0, end_shape_index: 2, road_class: 'primary' };
-const trace = edge => ({ shape, edges: [{ ...road, ...edge }] });
+const road = { use: 'road', length: 1, begin_shape_index: 0, end_shape_index: 2, road_class: 'primary' };
+const trace = edge => ({ units: 'kilometers', shape, edges: [{ ...road, ...edge }] });
+
+const highwayExclusions = (data, geometry) => assessRoads(data, geometry, undefined, 48).exclusions;
 
 test('rejects unsigned trunk and motorway segments and highway references on primary roads', () => {
   for (const road_class of ['motorway', 'trunk']) {
@@ -33,9 +35,9 @@ test('bounds the exclusion count and picks points inside the highway segments', 
   const points = Array.from({ length: 51 }, (_, i) => [0, i / 1000]);
   const geometry = codec.encode(points, 6);
   const edges = points.slice(1).map((_, i) => ({
-    road_class: 'trunk', begin_shape_index: i, end_shape_index: i + 1,
+    ...road, road_class: 'trunk', begin_shape_index: i, end_shape_index: i + 1,
   }));
-  const exclusions = highwayExclusions({ shape: geometry, edges }, geometry);
+  const exclusions = highwayExclusions({ units: 'kilometers', shape: geometry, edges }, geometry);
   assert.equal(exclusions.length, 12);
   assert.ok(exclusions.every(p => Math.abs((p.lon * 1000) % 1 - 0.5) < 1e-6));
 });
@@ -91,10 +93,60 @@ test('failed verification never returns unchecked directions', async t => {
   assert.equal(body.maneuvers, undefined);
 });
 
-test('explicit opt-out preserves the scooter profile without extra requests', async t => {
-  const { status, calls } = await calculate(t, [trip(1)], { avoidHighways: false });
+for (const mode of ['relaxed', 'balanced', 'direct']) {
+  test(mode + ' excludes freeways regardless of speed, comfort or the legacy flag', async t => {
+    for (const edge of [{ road_class: 'motorway' }, { road_class: 'trunk' }, { use: 'ramp' },
+      { names: ['Eastern Express Highway'] }, { names: ['NE 4'] }, { names: ['Freeway'] }]) {
+      assert.equal(assessRoads(trace(edge), shape, mode, 48).report, null);
+    }
+    const { status, calls, body } = await calculate(t, [trip(1), nh48, trip(1), nh48], {
+      scooterProfile: '50cc', rideMode: mode, avoidHighways: false, maxSpeedMph: 50,
+    });
+    assert.equal(status, 422);
+    assert.equal(body.shape, undefined);
+    for (const [, payload] of calls) {
+      assert.equal(payload.costing, 'motor_scooter');
+      assert.equal(payload.costing_options.motor_scooter.exclude_highways, true);
+      assert.equal(payload.costing_options.motor_scooter.top_speed, 48);
+    }
+  });
+}
+
+test('road comfort uses mapped classes, references and available speed limits', () => {
+  const check = (edge, mode, speed = 48) => assessRoads(trace(edge), shape, mode, speed).report;
+  assert.equal(check({ road_class: 'secondary', speed_limit: 60 }, 'relaxed').needsConsent, true);
+  assert.equal(check({ road_class: 'secondary', speed_limit: 60 }, 'relaxed', 64).needsConsent, false);
+  assert.equal(check({ road_class: 'secondary', names: ['SH40'] }, 'relaxed').needsConsent, true);
+  assert.equal(check({ length: 2 }, 'balanced').needsConsent, false);
+  assert.equal(check({ length: 2.001 }, 'balanced').needsConsent, true);
+  assert.equal(check({ length: 5 }, 'direct').needsConsent, false);
+  assert.deepEqual(check({ length: 5 }, 'direct').busyRanges, [[0, 2]]);
+});
+
+test('fallback never substitutes a blocked detour for a verified preview', async t => {
+  const { status, body } = await calculate(t, [trip(2), trace({}), trip(1), nh48, trip(1), nh48],
+    { rideMode: 'relaxed', scooterProfile: '50cc' });
   assert.equal(status, 200);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0][1].costing, 'motor_scooter');
-  assert.equal(calls[0][1].costing_options.motor_scooter.exclude_highways, false);
+  assert.equal(body.summary.distanceMiles, 2);
+  assert.deepEqual(body.roadReport, { busyKm: 1, needsConsent: true, busyRanges: [[0, 2]] });
+});
+
+test('a quieter detour wins before asking for consent', async t => {
+  const { body } = await calculate(t, [trip(1), trace({}), trip(2), trace({ road_class: 'residential' })],
+    { rideMode: 'relaxed' });
+  assert.equal(body.summary.distanceMiles, 2);
+  assert.equal(body.roadReport.needsConsent, false);
+});
+
+test('unknown ride styles and profiles are rejected before routing', async t => {
+  const { status, calls } = await calculate(t, [], { rideMode: 'race', scooterProfile: 'invalid' });
+  assert.equal(status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test('legacy opt-out still checks every edge for freeways', async t => {
+  const { status, calls } = await calculate(t, [trip(1), trace({ names: ['SH43'] })], { avoidHighways: false });
+  assert.equal(status, 200);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0][1].costing_options.motor_scooter.exclude_highways, true);
 });

@@ -19,6 +19,7 @@ type Props = {
   origin: LatLng | null;
   destination: LatLng | null;
   coordinates?: LatLng[];
+  busyRanges?: [number, number][];
   onPick: (point: LatLng) => void;
   onRemove: (endpoint: 'Start' | 'Destination') => void;
   fitView: boolean;
@@ -31,7 +32,7 @@ type Props = {
 };
 
 export default function RideMap({
-  origin, destination, coordinates, onPick, onRemove, fitView, centerOn,
+  origin, destination, coordinates, busyRanges, onPick, onRemove, fitView, centerOn,
   onLocate, onInteract, locating, locationButtonDisabled, locationError,
 }: Props) {
   const map = useRef<HTMLDivElement>(null);
@@ -149,6 +150,9 @@ export default function RideMap({
         {path && <>
           <polyline points={path} fill="none" stroke="#fffdf4" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
           <polyline points={path} fill="none" stroke="var(--accent)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          {busyRanges?.map(([start, end]) => <polyline key={start}
+            points={coordinates?.slice(start, end + 1).map(point => position(point).join(',')).join(' ')}
+            fill="none" stroke="#dc7900" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />)}
         </>}
       </svg>
     </div>
