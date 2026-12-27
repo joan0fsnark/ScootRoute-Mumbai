@@ -43,6 +43,12 @@ This is still in progress. The hosted demo’s Thane → Nalasopara regression s
 
 The [project roadmap](README.md#after-the-core-routing-works-as-intended) lists the features planned once the core routing is ready.
 
+## What contest funding would unlock
+
+Free-tier hosting has been a major constraint. ScootRoute can search for places across India, but the hosted demo only has routing data for the Mumbai metro area. Keeping the routing graph small makes it possible to run the demo within the free tier’s resource limits. The service can also take time to wake up after inactivity.
+
+Contest funding would let me continue development by paying for hosting that can handle larger routing datasets, building and testing the features on the roadmap, and covering developer account fees for publishing on Apple’s App Store and Google Play. My long-term goal is to expand coverage beyond Mumbai while keeping basic routing available in a usable free tier.
+
 ## Ride styles and freeway restrictions · local verification
 
 The rider asked for flexibility on busy streets while keeping freeways off limits for a 50cc scooter. Codex inspected the Mumbai graph, compared the road classes with available posted limits, and separated hard exclusions from comfort preferences. The browser now shows flagged sections in amber. The estimates use map data and cannot establish real-time traffic or legal access.
