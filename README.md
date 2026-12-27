@@ -2,7 +2,7 @@
 
 ScootRoute is an Expo app for planning scooter trips. The Express API asks Valhalla for routes, maneuvers, and elevation data.
 
-The product target is a scooter navigation experience comparable to Google Maps and Waze, with routes tailored to rider speed, hills, and highway access. The India contest build supports address and place search across India and live route planning in Mumbai metro. Alternative routes, live turn-by-turn guidance and rerouting, traffic-aware ETAs, and incident reporting are future work.
+The product target is a scooter navigation experience comparable to Google Maps and Waze, with routes tailored to rider speed, hills, and highway access. The India contest build supports address and place search across India and live route planning in Mumbai metro.
 
 ## Try the Mumbai demo
 
@@ -15,6 +15,24 @@ The first visit may take a minute while the server starts. You can try the plann
 3. Check the route on the map, review the elevation profile and open **Directions**.
 
 This is a planning demo. On December 27, the hosted Gateway of India → CSMT example returned a 2.81 km route with 13 directions and 95 elevation samples. The same smoke test confirmed that Thane → Nalasopara can still include NH48/Eastern Express Highway with highway avoidance enabled. Verify road access independently before riding.
+
+## Rider testing
+
+I tried to recruit test users, including riders in India who could flag local routing and place-name issues in the Mumbai demo. My recruitment posts kept getting removed, which limited how many riders I could reach. I still ran a few live user tests. Watching people try the planner and hearing their feedback firsthand was helpful.
+
+## The biggest challenge: making “no highways” literal
+
+For someone on a low-powered scooter, a short highway segment can be the difference between a usable route and one they can’t safely ride. I want **No highways** to be a hard rule. If ScootRoute can’t find a route that meets it, the app should explain that and withhold directions.
+
+This is still in progress. The hosted demo’s Thane → Nalasopara regression showed why this is hard. Valhalla can report no highway on a leg that still includes an expressway classified as a trunk road. I’ve been checking the mapped edges of each candidate route, testing detours, and adding explicit refusals for cases where the search can’t verify a highway-free route.
+
+## After the core routing works as intended
+
+- **Optional incidental highways.** Keep strict highway avoidance as the default. Riders who opt in can see a route that minimizes time on highways and previews exactly where those segments are.
+- **Route alternatives.** Compare options by time, hills, and exposure to faster roads before choosing.
+- **Live navigation.** Add GPS-triggered spoken turns and rerouting when a rider goes off course.
+- **Traffic-aware ETAs and incident reporting.** Use available traffic and incident data to help riders plan around disruptions.
+- **Broader coverage and mobile releases.** Expand beyond Mumbai and bring the app to iOS and Android while keeping basic routing available in a usable free tier.
 
 ## Scooter profiles and ride styles in the source build
 
