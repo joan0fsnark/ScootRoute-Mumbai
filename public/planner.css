@@ -199,7 +199,7 @@ body:has(.sr-shell) { overflow: auto; }
   isolation: isolate;
 }
 .sr-planner-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-.sr-planner h1 { font-size: clamp(30px, 3vw, 38px); line-height: 1.08; letter-spacing: -.06em; margin: 0; }
+.sr-planner h1 { font-size: 21px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; margin: 0; }
 .sr-journey-banner { position: relative; width: 100%; height: var(--journey-height); overflow: hidden; background: var(--banner-blue); }
 .sr-journey-art { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 48%; }
 .sr-journey-banner::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 12px; background: linear-gradient(var(--banner-blue), transparent); pointer-events: none; }
