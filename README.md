@@ -26,6 +26,12 @@ For someone on a low-powered scooter, a short highway segment can be the differe
 
 This is still in progress. The hosted demo’s Thane → Nalasopara regression showed why this is hard. Valhalla can report no highway on a leg that still includes an expressway classified as a trunk road. I’ve been checking the mapped edges of each candidate route, testing detours, and adding explicit refusals for cases where the search can’t verify a highway-free route.
 
+## What contest funding would unlock
+
+Free-tier hosting has been a major constraint. ScootRoute can search for places across India, but the hosted demo only has routing data for the Mumbai metro area. Keeping the routing graph small makes it possible to run the demo within the free tier’s resource limits. The service can also take time to wake up after inactivity.
+
+Contest funding would let me continue development by paying for hosting that can handle larger routing datasets, building and testing the features on the roadmap, and covering developer account fees for publishing on Apple’s App Store and Google Play. My long-term goal is to expand coverage beyond Mumbai while keeping basic routing available in a usable free tier.
+
 ## After the core routing works as intended
 
 - **Optional incidental highways.** Keep strict highway avoidance as the default. Riders who opt in can see a route that minimizes time on highways and previews exactly where those segments are.
