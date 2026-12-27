@@ -43,6 +43,17 @@ Codex reproduced the NH48 issue on the bundled Mumbai graph with Valhalla 3.5.1.
 
 Local tests with avoidance enabled returned Gateway of India to CSMT (2.81 km) and rerouted Vashi to Panvel (40.25 km). Thane to Nalasopara and Kalyan to Badlapur returned an explicit refusal. Both routes calculated with avoidance disabled. All seven backend tests, eight app tests and the Mumbai production export check passed. These checks do not establish legal scooter access. The hosted image has not received this fix.
 
+## December 27, 2026 · Submission-day production check
+
+Render reported `mumbai-road-2bd1346` live. The public HTTPS homepage contained the route planner and dismissible map hint control. The health endpoint returned OK.
+
+| Public API check | Result |
+| --- | --- |
+| Gateway of India → CSMT | HTTP 200, 2.81 km, 13 directions, 95 elevation samples |
+| Thane → Nalasopara with highway avoidance enabled | HTTP 200, with a maneuver onto NH48/Eastern Express Highway |
+
+The public demo is usable for the landmark walkthrough. The highway regression remains open in production. The stricter checks and ride styles documented above are source-build evidence only. This pass verified the deployed HTTP responses. Browser interaction, audio playback and the full metro matrix were outside this pass.
+
 ## Live routing verification
 
 The Mumbai contest build is live on [Render Free](https://scootroute-mumbai.onrender.com/) with the bundled graph. Public HTTPS checks returned route geometry, directions, and elevation for four rides. The December 19 browser check displayed the Gateway of India to CSMT route with both pins, route line, 13 directions, and elevation from 8 to 19 metres. That check also found a route instruction onto NH48/Eastern Express Highway while “Avoid highways” was selected. Treat scooter access and highway exclusion as unresolved safety issues until Valhalla edge classification and access attributes are audited.
