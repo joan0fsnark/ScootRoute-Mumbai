@@ -14,9 +14,9 @@ The first visit may take a minute while the server starts. You can try the plann
 2. Select a scooter speed and choose **Find my route**.
 3. Check the route on the map, review the elevation profile and open **Directions**.
 
-This is a planning demo. Highway avoidance can still return highway segments. Verify road access independently before riding.
+This is a planning demo. On December 27, the hosted Gateway of India → CSMT example returned a 2.81 km route with 13 directions and 95 elevation samples. The same smoke test confirmed that Thane → Nalasopara can still include NH48/Eastern Express Highway with highway avoidance enabled. Verify road access independently before riding.
 
-## Scooter profiles and ride styles in the browser
+## Scooter profiles and ride styles in the source build
 
 Select **50cc**, **125cc**, **150cc+** or **Custom**, then adjust the speed for your scooter. The 50cc preset caps the routing speed at 30 mph (48 km/h). These presets are planning assumptions, not legal classifications.
 
@@ -30,7 +30,7 @@ Amber segments indicate mapped primary roads, numbered or named highways, or roa
 
 Every profile uses scooter routing. The server checks the entire candidate with Valhalla’s exact edge walk and rejects mapped motorways, trunk roads, ramps and recognized freeway or expressway names. Even Direct cannot override these checks. The search tries up to four detours. A refusal means no verified option was found within that search. Always check posted restrictions and local conditions.
 
-The hosted demo uses an earlier image until the next deployment. Run `npm --prefix backend ci`, `npm --prefix backend run build` and `npm --prefix backend test` to verify the backend. The Mumbai smoke check below also exercises detours and explicit refusals on the bundled graph.
+The hosted demo still uses the earlier **Avoid highways** control. The ride styles and stricter route checks described above are available in the source build and have local test evidence. Run `npm --prefix backend ci`, `npm --prefix backend run build` and `npm --prefix backend test` to verify the backend. The Mumbai smoke check below also exercises detours and explicit refusals on the bundled graph.
 
 ## Repository layout
 
@@ -129,7 +129,7 @@ The [live Mumbai planner](https://scootroute-mumbai.onrender.com/) uses the comb
 
 The combined image serves the planner and API on one origin. The map starts centered on Mumbai and recenters on the rider when browser location is available. The crosshair recenters the map without setting a start pin. The planner displays kilometres, km/h, and metres. The browser and native API contract still uses miles, seconds, and metres.
 
-Use **×** in the top-right corner of **Plan a ride** to collapse the planner and **+** to reopen it. After calculating a route, open **Directions** and turn on **Voice directions** to read the route aloud. Mumbai offers English, Marathi, Hindi, Urdu, and Gujarati. Playback in a local language requires a matching browser or device voice.
+Use **×** in the top-right corner of **Plan a Ride** to collapse the planner and **+** to reopen it. After calculating a route, open **Directions** and turn on **Voice directions** to read the route aloud. Mumbai offers English, Marathi, Hindi, Urdu, and Gujarati. Playback in a local language requires a matching browser or device voice.
 
 ```bash
 mkdir -p "$PWD/backend/custom_files"
