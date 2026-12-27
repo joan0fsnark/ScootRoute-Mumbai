@@ -4,11 +4,13 @@
 
 This is a solo project entry for the GeeksforGeeks × OpenAI Build with Codex one-month challenge. The entrant attended the workshop on November 27, 2026. The challenge page sets the deadline at one month after the workshop, so the submission deadline is December 27, 2026. Confirm the exact cutoff time and timezone in the submission form before submitting.
 
-The entrant explored the problem in a bootcamp nearly six years ago, using different technology. That prototype never became a working project. The project submitted here is a fresh implementation started after the workshop. Its first ScootRoute-specific commit in the public repository is `ec3d188` on November 30, 2026, three days after the workshop date. The public repository contains the source and commit history for this implementation.
+The entrant explored the problem in a bootcamp nearly six years ago, using different technology. That prototype never became a working project. The project submitted here is a fresh implementation started after the workshop. Its first ScootRoute-specific commit in the public repository is [2beebf7](https://github.com/joan0fsnark/ScootRoute-Mumbai/commit/2beebf7a2a3137756c4f9447c2d7db4c387f674a) on November 30, 2026, three days after the workshop date. The public repository contains the source and commit history for this implementation.
+
+This public copy uses a GitHub no-reply address in place of personal commit email addresses. This changed commit IDs. The original 41 commits retain their file trees, messages, timestamps and parent relationships. References below use the public IDs.
 
 ## Project
 
-ScootRoute helps low-speed scooter riders plan around hills, highways, and their scooter’s top speed. This web build brings the existing mobile routing engine to a browser. The demo opens on an illustrative Ferry Building to Fort Mason route. The August 26, 2026 commits contain the Expo starter.
+ScootRoute helps low-speed scooter riders plan around hills, highways, and their scooter’s top speed. This web build brings the existing mobile routing engine to a browser. The [Mumbai demo](https://scootroute-mumbai.onrender.com/) opens with empty endpoints. The separate San Francisco example uses illustrative geometry, directions and elevation. The August 26, 2026 commits contain the Expo starter.
 
 ## Codex build and lifecycle
 
@@ -35,7 +37,7 @@ The Mumbai contest build is live on [Render Free](https://scootroute-mumbai.onre
 
 ## December 19, 2026 · Public demo regression check (Pacific time)
 
-Inspected the GitHub `codex/mumbai-contest` branch at `8ee4a302eb9fc2a3e9a2c370810a11c997bc6715` and exercised the actual Render HTTPS planner in a cloud Chrome browser. The service initially showed the expected cold-start page and then loaded the planner. No live rider location was supplied.
+Inspected the contest build corresponding to [d569101](https://github.com/joan0fsnark/ScootRoute-Mumbai/commit/d569101515012607ae5b7659c67504a0de390ba6) and exercised the actual Render HTTPS planner in a cloud Chrome browser. The service initially showed the expected cold-start page and then loaded the planner. No live rider location was supplied.
 
 | Test route | Displayed distance | Displayed duration | Result |
 | --- | ---: | ---: | --- |
@@ -53,7 +55,9 @@ All four requests finished without an observed 503 during this browser session, 
 - **Routing safety blocker:** Thane to Nalasopara included the instruction “Bear left onto NH48/Eastern Express Highway” for a displayed 2.3 km segment even though Avoid highways was checked. Kalyan and Panvel routes also included roads named as state highways. Road names alone do not prove OSM road class, speed limit, or legal scooter access. Audit Valhalla edge classification and speed/access attributes, distinguish motorway/trunk/high-speed exclusions from road-name labels, and add a regression before making a safety guarantee. Do not treat successful routing as proof of scooter-safe routing.
 - The remaining release checks include confirming the deployment artifact matches the current branch, running the full web verification and native-device speech check, and repeating the final live smoke test after deployment.
 
-This session used ChatGPT with the GitHub connector for source inspection and cloud Chrome for the live browser tests. The exact model variant and reasoning setting are not established by available session metadata. No source build or unit-test suite was rerun during this check.## Submission checklist
+This session used ChatGPT with the GitHub connector for source inspection and cloud Chrome for the live browser tests. The exact model variant and reasoning setting are not established by available session metadata. No source build or unit-test suite was rerun during this check.
+
+## Submission checklist
 
 - [x] Solo project documented across Understand, Plan, Build, Test, Review, Document, Ship, and Automate.
 - [x] Public repository has code, commit history, tests, and `AGENTS.md`.

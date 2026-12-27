@@ -4,6 +4,18 @@ ScootRoute is an Expo app for planning scooter trips. The Express API asks Valha
 
 The product target is a scooter navigation experience comparable to Google Maps and Waze, with routes tailored to rider speed, hills, and highway access. The India contest build supports address and place search across India and live route planning in Mumbai metro. Alternative routes, live turn-by-turn guidance and rerouting, traffic-aware ETAs, and incident reporting are future work.
 
+## Try the Mumbai demo
+
+[Open ScootRoute](https://scootroute-mumbai.onrender.com/) · [Codex evidence pack](CODEX-EVIDENCE.md) · [Contributor instructions](AGENTS.md) · [Tests](tests/routing.test.mjs)
+
+The first visit may take a minute while the server starts. You can try the planner from anywhere without sharing your location.
+
+1. Choose **Gateway of India** as the start and **CSMT** as the destination in Mumbai.
+2. Select a scooter speed and choose **Find my route**.
+3. Check the route on the map, review the elevation profile and open **Directions**.
+
+This is a planning demo. Highway avoidance can still return highway segments. Verify road access independently before riding.
+
 ## Repository layout
 
 - `app/`, `components/`, and `services/` contain the mobile app. Run Expo and mobile dependency commands from the repository root.
