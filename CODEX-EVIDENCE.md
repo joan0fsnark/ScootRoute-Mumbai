@@ -9,7 +9,7 @@
 | --- | ---: | --- |
 | Lifecycle Coverage and Depth | 30 | [Eight lifecycle stages](#codex-build-and-lifecycle) |
 | Codex Capability Use and Fit | 25 | [Build, test, review, and release work](#codex-build-and-lifecycle) |
-| Model and Reasoning-Effort Discipline | 20 | [Available model and reasoning-effort evidence](#codex-build-and-lifecycle). The supplied session panel lists these fields as unavailable. |
+| Model and Reasoning-Effort Discipline | 20 | [Available model and reasoning-effort evidence](#model-and-reasoning-effort-discipline). The supplied session panel lists these fields as unavailable. |
 | Working Result and Engineering Craft | 15 | [Production smoke check](#december-27-2026--submission-day-production-check) and [local highway regression](#december-26-2026--local-highway-avoidance-regression-pacific-time) |
 | Problem Worth Solving and Originality | 10 | [Project](#project), [rider testing](#rider-testing), and [the highway avoidance challenge](#the-biggest-challenge-making-no-highways-literal) |
 
@@ -43,6 +43,16 @@ The entrant asked Codex twice to verify reasoning effort and token use. The supp
 | Automate | Added `npm run verify:web` to run TypeScript, tests, a production web export, and an export smoke check together. Added a repeatable Mac packaging script that builds both architectures, signs locally, and checks the release archive. |
 
 Codex capabilities used here include repository inspection and editing, shell-based builds and tests, and browser testing. Keep the workshop attendance record and relevant Codex session evidence available for submission review.
+
+## Model and reasoning-effort discipline
+
+I used Codex across the project. The available chat-specific usage panel lists **Model**, **Effort**, and **Speed** as “Not available.” Account-wide model names cannot establish what ran on a ScootRoute task. The examples below document how I matched the depth of investigation to the work. They do not establish which model or reasoning-effort setting was selected.
+
+| Task | How I scoped the work | Evidence |
+| --- | --- | --- |
+| Planner copy and layout | Kept copy and styling edits narrow. Used the production export and targeted browser checks to verify the affected controls. | [Lifecycle evidence](#codex-build-and-lifecycle) |
+| Public release verification | Used a known landmark pair as a repeatable smoke test and inspected the actual HTTPS response for directions and elevation. Followed up with the known cross-metro failure case. | [Submission-day production check](#december-27-2026--submission-day-production-check) |
+| Strict highway avoidance | Investigated beyond the route summary when Valhalla reported no highway but the route included NH48. Inspected edge classifications, exercised bounded detours and refusals, and checked the same case in production. The local fix and deployed result are both recorded. | [Local highway regression](#december-26-2026--local-highway-avoidance-regression-pacific-time) |
 
 ## Rider testing
 
