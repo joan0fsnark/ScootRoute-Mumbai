@@ -1,5 +1,18 @@
 # ScootRoute · Codex evidence pack
 
+## Start here
+
+- [Public source and commit history](https://github.com/joan0fsnark/ScootRoute-Mumbai/commits/main/) · [AGENTS.md](AGENTS.md)
+- [Live Mumbai demo](https://scootroute-mumbai.onrender.com/) · [Quick walkthrough](README.md#try-the-mumbai-demo)
+
+| Judging criterion | Points | Evidence |
+| --- | ---: | --- |
+| Lifecycle Coverage and Depth | 30 | [Eight lifecycle stages](#codex-build-and-lifecycle) |
+| Codex Capability Use and Fit | 25 | [Build, test, review, and release work](#codex-build-and-lifecycle) |
+| Model and Reasoning-Effort Discipline | 20 | [Available model and reasoning-effort evidence](#codex-build-and-lifecycle). The supplied session panel lists these fields as unavailable. |
+| Working Result and Engineering Craft | 15 | [Production smoke check](#december-27-2026--submission-day-production-check) and [local highway regression](#december-26-2026--local-highway-avoidance-regression-pacific-time) |
+| Problem Worth Solving and Originality | 10 | [Project](#project), [rider testing](#rider-testing), and [the highway avoidance challenge](#the-biggest-challenge-making-no-highways-literal) |
+
 ## Challenge and submission timeline
 
 This is a solo project entry for the GeeksforGeeks × OpenAI Build with Codex one-month challenge. The entrant attended the workshop on November 27, 2026. The challenge page sets the deadline at one month after the workshop, so the submission deadline is December 27, 2026. Confirm the exact cutoff time and timezone in the submission form before submitting.
