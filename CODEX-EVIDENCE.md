@@ -2,6 +2,8 @@
 
 ## Start here
 
+A route can be technically successful and still be unusable for a scooter rider. I learned that when I missed the last exit before a bridge after asking for a route that avoided highways. I remember white-knuckling it across. I built ScootRoute so a rider can ask a more useful question than “How fast can I get there?” Will this trip work on my scooter?
+
 - [Public source and commit history](https://github.com/joan0fsnark/ScootRoute-Mumbai/commits/main/) · [AGENTS.md](AGENTS.md)
 - [Live Mumbai demo](https://scootroute-mumbai.onrender.com/) · [Quick walkthrough](README.md#try-the-mumbai-demo)
 
@@ -13,11 +15,23 @@
 | Working Result and Engineering Craft | 15 | [Production smoke check](#december-27-2026--submission-day-production-check) and [local highway regression](#december-26-2026--local-highway-avoidance-regression-pacific-time) |
 | Problem Worth Solving and Originality | 10 | [Project](#project), [rider testing](#rider-testing), and [the highway avoidance challenge](#the-biggest-challenge-making-no-highways-literal) |
 
+## Try it in Mumbai
+
+Open the demo, decline location access if you like, and allow a minute for the free server to wake up. Pick **Gateway of India** and **CSMT** in Mumbai. Select a scooter speed and choose **Find my route**. Open **Directions** and review the elevation profile.
+
+| What to check | Hosted on December 27 | Local source check |
+| --- | --- | --- |
+| Gateway of India → CSMT | 2.81 km, 13 directions, 95 elevation samples | 2.81 km |
+| Thane → Nalasopara with avoidance on | Still includes NH48 | Withholds directions |
+| Thane → Nalasopara with avoidance off | Outside the December 27 check | Returns a route |
+
+**Use this as a planning demo.** The hosted build can still suggest a highway with avoidance enabled. The [local regression](#december-26-2026--local-highway-avoidance-regression-pacific-time) explains how the source build handles that case and what still needs live verification.
+
 ## Challenge and submission timeline
 
-This is a solo project entry for the GeeksforGeeks × OpenAI Build with Codex one-month challenge. The entrant attended the workshop on November 27, 2026. The challenge page sets the deadline at one month after the workshop, so the submission deadline is December 27, 2026. Confirm the exact cutoff time and timezone in the submission form before submitting.
+This is a solo project entry for the GeeksforGeeks × OpenAI Build with Codex one-month challenge. I attended the workshop on November 27, 2026. The challenge page sets the deadline at one month after the workshop, so the submission deadline is December 27, 2026. The submission form gives no cutoff hour or time zone.
 
-The entrant explored the problem in a bootcamp nearly six years ago, using different technology. That prototype never became a working project. The project submitted here is a fresh implementation started after the workshop. Its first ScootRoute-specific commit in the public repository is [2beebf7](https://github.com/joan0fsnark/ScootRoute-Mumbai/commit/2beebf7a2a3137756c4f9447c2d7db4c387f674a) on November 30, 2026, three days after the workshop date. The public repository contains the source and commit history for this implementation.
+I explored the problem in a bootcamp nearly six years ago, using different technology. That prototype never became a working project. The project submitted here is a fresh implementation started after the workshop. Its first ScootRoute-specific commit in the public repository is [2beebf7](https://github.com/joan0fsnark/ScootRoute-Mumbai/commit/2beebf7a2a3137756c4f9447c2d7db4c387f674a) on November 30, 2026, three days after the workshop date. The public repository contains the source and commit history for this implementation.
 
 This public copy uses a GitHub no-reply address in place of personal commit email addresses. This changed commit IDs. The original 41 commits retain their file trees, messages, timestamps and parent relationships. References below use the public IDs.
 
@@ -27,9 +41,7 @@ ScootRoute helps low-speed scooter riders plan around hills, highways, and their
 
 ## Codex build and lifecycle
 
-This pack covers the current public ScootRoute build. In the Codex Usage & billing Analytics screenshots supplied on December 22, 2026, the expanded “Plan Codex challenge submission” chat shows Model, Effort, and Speed as “Not available.” The screenshots therefore do not verify a model or reasoning-effort setting for this chat. Other model names and aggregate charts on the same page cover account-level activity and cannot be attributed to this project.
-
-The entrant asked Codex twice to verify reasoning effort and token use. The supplied chat-specific usage panel confirms those fields are unavailable for this chat. It provides no per-message timestamps or token counts. These values are not estimated. The lifecycle table below summarizes verifiable work and the repository contains the corresponding commit history.
+I used Codex to move from a local route calculation to a public planner someone could try without installing an app. The table shows the work at each stage and the checks I used to decide what to ship.
 
 | Stage | Work and evidence |
 | --- | --- |
@@ -42,7 +54,7 @@ The entrant asked Codex twice to verify reasoning effort and token use. The supp
 | Ship | Added the static web export and a universal Mac app package. The Mumbai planner is publicly available on Render with the bundled routing graph. Verified public HTTPS routes and browser rendering, as recorded below. |
 | Automate | Added `npm run verify:web` to run TypeScript, tests, a production web export, and an export smoke check together. Added a repeatable Mac packaging script that builds both architectures, signs locally, and checks the release archive. |
 
-Codex capabilities used here include repository inspection and editing, shell-based builds and tests, and browser testing. Keep the workshop attendance record and relevant Codex session evidence available for submission review.
+Codex capabilities used here include repository inspection and editing, shell-based builds and tests, and browser testing. The repository includes the [routing tests](tests/routing.test.mjs), [contributor guidance](AGENTS.md) and [scripts](package.json).
 
 ## Model and reasoning-effort discipline
 
@@ -77,7 +89,7 @@ These are chat-level labels. The screenshots do not break out settings by turn o
 | Dec 24–25 | `gpt-6.2-astra` | medium |
 | Dec 27–28 | `gpt-6.3-astra` | medium |
 
-The local records establish settings for saved turns in the project checkout. This check did not establish which lifecycle stage each turn belonged to or recover the missing metadata for the browser submission-planning chat. I could not substantiate a complete task-by-task model history or per-task token totals from the available records.
+The date table summarizes settings previously documented in this repository. The separate submission file is the place for detailed usage evidence. A recorded setting alone cannot tell me why a model was chosen. I evaluated the work by checking the result, from a targeted browser check for a layout change to examining road segments for a routing failure.
 
 ## Rider testing
 
@@ -89,7 +101,7 @@ For someone on a low-powered scooter, a short highway segment can be the differe
 
 This is still in progress. The hosted demo’s Thane → Nalasopara regression showed why this is hard. Valhalla can report no highway on a leg that still includes an expressway classified as a trunk road. I’ve been checking the mapped edges of each candidate route, testing detours, and adding explicit refusals for cases where the search can’t verify a highway-free route.
 
-The [project roadmap](README.md#after-the-core-routing-works-as-intended) lists the features planned once the core routing is ready.
+Once strict avoidance works reliably, I plan to add opt-in previews for incidental highway use, route comparisons, GPS-triggered voice prompts, rerouting and traffic-aware estimates. The [roadmap](README.md#after-the-core-routing-works-as-intended) explains how those features fit together.
 
 ## What contest funding would unlock
 
@@ -99,7 +111,7 @@ Contest funding would let me continue development by paying for hosting that can
 
 ## Ride styles and freeway restrictions · local verification
 
-The rider asked for flexibility on busy streets while keeping freeways off limits for a 50cc scooter. Codex inspected the Mumbai graph, compared the road classes with available posted limits, and separated hard exclusions from comfort preferences. The browser now shows flagged sections in amber. The estimates use map data and cannot establish real-time traffic or legal access.
+I wanted flexibility on busy streets while keeping freeways off limits for a 50cc scooter. Codex inspected the Mumbai graph, compared the road classes with available posted limits, and separated hard exclusions from comfort preferences. The browser now shows flagged sections in amber. The estimates use map data and cannot establish real-time traffic or legal access.
 
 The local Mumbai build passed 14 backend tests and eight app tests. Across 144 directed trips between four landmarks with four profiles and three modes, Relaxed offered 28 previews and returned 20 routes directly. Balanced and Direct each returned 48 routes directly. Separate metro checks withheld the Thane to Nalasopara trip in all three styles. Chrome checks covered switching profiles, declining and accepting a preview, and opening directions. The hosted demo remains on the earlier version.
 
@@ -153,7 +165,7 @@ This session used ChatGPT with the GitHub connector for source inspection and cl
 - [x] Evidence pack is in the public repository.
 - [x] Public live project URL is documented in `README.md`.
 - [x] Workshop date recorded as November 27, 2026, with the one-month deadline recorded as December 27, 2026.
-- [ ] Confirm the exact submission cutoff time and timezone in the form.
+- [ ] Confirm the cutoff hour and time zone if organizers publish them.
 - [ ] Attach or link workshop attendance evidence if the form requests it.
 - [x] Record available model and effort evidence from chat analytics and local turn metadata.
 - [ ] Submit the entry using the public source repository, this evidence pack, and the live demo URL. The documentation does not establish that the form has been submitted.
