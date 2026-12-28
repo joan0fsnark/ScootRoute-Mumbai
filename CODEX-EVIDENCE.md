@@ -9,7 +9,7 @@
 | --- | ---: | --- |
 | Lifecycle Coverage and Depth | 30 | [Eight lifecycle stages](#codex-build-and-lifecycle) |
 | Codex Capability Use and Fit | 25 | [Build, test, review, and release work](#codex-build-and-lifecycle) |
-| Model and Reasoning-Effort Discipline | 20 | [Available model and reasoning-effort evidence](#model-and-reasoning-effort-discipline). The supplied session panel lists these fields as unavailable. |
+| Model and Reasoning-Effort Discipline | 20 | [Available model and reasoning-effort evidence](#model-and-reasoning-effort-discipline). Two project chats have verified settings. |
 | Working Result and Engineering Craft | 15 | [Production smoke check](#december-27-2026--submission-day-production-check) and [local highway regression](#december-26-2026--local-highway-avoidance-regression-pacific-time) |
 | Problem Worth Solving and Originality | 10 | [Project](#project), [rider testing](#rider-testing), and [the highway avoidance challenge](#the-biggest-challenge-making-no-highways-literal) |
 
@@ -46,7 +46,14 @@ Codex capabilities used here include repository inspection and editing, shell-ba
 
 ## Model and reasoning-effort discipline
 
-I used Codex across the project. The available chat-specific usage panel lists **Model**, **Effort**, and **Speed** as “Not available.” Account-wide model names cannot establish what ran on a ScootRoute task. The examples below document how I matched the depth of investigation to the work. They do not establish which model or reasoning-effort setting was selected.
+The expanded **Top chats** rows in the December 27, 2026 Usage → Analytics screenshots show these settings for two ScootRoute chats.
+
+| Chat | Project work | Model | Reasoning effort | Speed |
+| --- | --- | --- | --- | --- |
+| Resume ScootRoute Work | Implementation and release work | GPT-6.2 Sol | Light | Standard |
+| Draft Survey Recruitment Post | Rider outreach and demo feedback recruitment | GPT-6 Astra | Light | Standard |
+
+These are chat-level labels. The screenshots do not break out settings by turn or show which setting was used for a particular routing investigation. The earlier “Plan Codex challenge submission” panel still reports those fields as unavailable. The examples below document how I scoped the work and chose checks appropriate to each task.
 
 | Task | How I scoped the work | Evidence |
 | --- | --- | --- |
