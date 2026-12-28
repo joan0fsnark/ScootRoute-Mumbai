@@ -61,6 +61,24 @@ These are chat-level labels. The screenshots do not break out settings by turn o
 | Public release verification | Used a known landmark pair as a repeatable smoke test and inspected the actual HTTPS response for directions and elevation. Followed up with the known cross-metro failure case. | [Submission-day production check](#december-27-2026--submission-day-production-check) |
 | Strict highway avoidance | Investigated beyond the route summary when Valhalla reported no highway but the route included NH48. Inspected edge classifications, exercised bounded detours and refusals, and checked the same case in production. The local fix and deployed result are both recorded. | [Local highway regression](#december-26-2026--local-highway-avoidance-regression-pacific-time) |
 
+### What I tried to recover
+
+1. **Asked Codex twice to verify reasoning effort and token use.** The December 22 Analytics panel for “Plan Codex challenge submission” returned “Not available” for model, effort, and speed. It showed no per-message timestamps or token counts.
+2. **Checked other project chats individually.** The December 27 Analytics screenshots recovered the settings for two named ScootRoute chats, listed above. The account-wide charts could not attribute usage to individual project tasks.
+3. **Tried `/status` in the browser thread.** It did not return a verifiable historical reasoning-effort setting.
+4. **Checked saved local Codex session records.** I matched 19 JSONL session files to the ScootRoute checkout by working directory and read the model and effort fields from turn records. This recovered the following settings. Dates are UTC. Automated approval-review entries are excluded because they do not identify the model used to build the app.
+
+| UTC date | Recorded model | Recorded effort |
+| --- | --- | --- |
+| Nov 29 | `gpt-6.2-sol` | medium |
+| Dec 15 | `gpt-6-luna` | medium |
+| Dec 15 | `gpt-6.2-sol` | low |
+| Dec 22 | `gpt-6-luna`, `gpt-6.2-astra` | medium |
+| Dec 24–25 | `gpt-6.2-astra` | medium |
+| Dec 27–28 | `gpt-6.3-astra` | medium |
+
+The local records establish settings for saved turns in the project checkout. This check did not establish which lifecycle stage each turn belonged to or recover the missing metadata for the browser submission-planning chat. I could not substantiate a complete task-by-task model history or per-task token totals from the available records.
+
 ## Rider testing
 
 I tried to recruit test users, including riders in India who could flag local routing and place-name issues in the Mumbai demo. My recruitment posts kept getting removed, which limited how many riders I could reach. I still ran a few live user tests. Watching people try the planner and hearing their feedback firsthand was helpful.
@@ -137,4 +155,5 @@ This session used ChatGPT with the GitHub connector for source inspection and cl
 - [x] Workshop date recorded as November 27, 2026, with the one-month deadline recorded as December 27, 2026.
 - [ ] Confirm the exact submission cutoff time and timezone in the form.
 - [ ] Attach or link workshop attendance evidence if the form requests it.
-- [ ] Provide source records for earlier model variants or reasoning-effort settings when available. This pack states when those details cannot be verified.
+- [x] Record available model and effort evidence from chat analytics and local turn metadata.
+- [ ] Submit the entry using the public source repository, this evidence pack, and the live demo URL. The documentation does not establish that the form has been submitted.
